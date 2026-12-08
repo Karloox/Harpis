@@ -5,8 +5,8 @@ Da reunião à entrega, sem perder de onde cada coisa veio. Especificação em `
 ## Rodar
 
 1. Crie um projeto no [Supabase](https://supabase.com) (região São Paulo).
-2. No SQL Editor, rode os arquivos de `supabase/migrations/` na ordem do nome (001, 002, 003).
-3. Em Authentication, ative e-mail e Google e adicione `http://localhost:3000/auth/callback**` às URLs de redirecionamento.
+2. No SQL Editor, rode os arquivos de `supabase/migrations/` na ordem do nome (001 a 004).
+3. Em Authentication, mantenha "Confirm email" ligado, ligue "Secure password change", ative e-mail e Google e adicione `http://localhost:3000/auth/callback**` às URLs de redirecionamento.
 4. Copie `.env.example` para `.env.local` e preencha a URL e a chave pública. Nunca use a chave `service_role` aqui.
 5. `npm install` e depois `npm run dev`.
 

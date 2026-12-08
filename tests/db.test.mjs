@@ -14,7 +14,8 @@ const stub = `
   create role authenticated nologin;
   create schema auth;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text,
-                           raw_user_meta_data jsonb not null default '{}');
+                           raw_user_meta_data jsonb not null default '{}',
+                           email_confirmed_at timestamptz default now());
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema public, auth to anon, authenticated;
@@ -252,4 +253,23 @@ test("T-23: e-mails só para membros; quem sai deixa de ser responsável", async
   // excluir o workspace com tarefa atribuída não pode esbarrar no gatilho
   await as(dona, "update tasks set assignee_id = $1 where id = $2", [dona, C.task]);
   await as(dona, "delete from workspaces where id = $1", [C.ws]);
+});
+
+test("convite exige e-mail confirmado", async () => {
+  const eva = await user("eva@x.com");
+  await db.query("update auth.users set email_confirmed_at = null where id = $1", [eva]);
+  const { token } = await invite(A, "eva@x.com");
+  await assert.rejects(as(eva, "select accept_invite($1)", [token]), /Confirme seu e-mail/);
+});
+
+test("histórico não aceita autor em nome de outra pessoa", async () => {
+  await denied(as(ana, "insert into task_events (workspace_id, task_id, actor_id, kind) values ($1, $2, $3, 'comment')", [A.ws, A.task, bia]));
+  await denied(as(ana, "insert into decision_history (decision_id, old_text, changed_by) values ($1, 'x', $2)", [A.decision, bia]));
+  await denied(as(ana, "insert into document_versions (document_id, version, title, content, published_by) values ($1, '9.0', 'x', '{}', $2)", [A.document, bia]));
+  await as(ana, "insert into task_events (workspace_id, task_id, kind) values ($1, $2, 'comment')", [A.ws, A.task]);
+});
+
+test("logo do workspace só aceita PNG embutido", async () => {
+  await assert.rejects(as(ana, "update workspaces set logo_url = 'https://evil.example/x.png' where id = $1", [A.ws]), /logo_url_png/);
+  await as(ana, "update workspaces set logo_url = 'data:image/png;base64,AAAA' where id = $1", [A.ws]);
 });

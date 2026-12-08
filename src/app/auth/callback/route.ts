@@ -14,17 +14,25 @@ export async function GET(request: NextRequest) {
   const type = otpType.safeParse(query.get("type"));
 
   let ok = false;
+  let recovering = "";
   if (configured() && (code || (hash && type.success))) {
     const supabase = await createClient();
-    const { error } = code
+    const { data, error } = code
       ? await supabase.auth.exchangeCodeForSession(code)
       : await supabase.auth.verifyOtp({ token_hash: hash!, type: type.data! });
     ok = !error;
+    if (ok && next === "/recuperar-senha" && data.user) recovering = data.user.id;
   }
 
   const failed =
     next === "/recuperar-senha"
       ? "/recuperar-senha?erro=link"
       : `/entrar?erro=link&next=${encodeURIComponent(next)}`;
-  return NextResponse.redirect(new URL(ok ? next : failed, request.url));
+  const response = NextResponse.redirect(new URL(ok ? next : failed, request.url));
+  if (recovering) {
+    response.cookies.set("recovery", recovering, {
+      httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: 600,
+    });
+  }
+  return response;
 }

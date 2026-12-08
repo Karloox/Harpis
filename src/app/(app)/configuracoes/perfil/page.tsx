@@ -33,6 +33,10 @@ export default async function Page() {
         <h2 className="mb-3 text-xl font-semibold">Senha</h2>
         <ActionForm action={changePassword} className="space-y-3">
           <div>
+            <label className="label" htmlFor="atual">Senha atual</label>
+            <input id="atual" name="current" type="password" className="input" required autoComplete="current-password" />
+          </div>
+          <div>
             <label className="label" htmlFor="senha">Nova senha</label>
             <input id="senha" name="password" type="password" className="input" required minLength={8} autoComplete="new-password" />
           </div>

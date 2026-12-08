@@ -193,11 +193,14 @@ export async function changeEmail(_: ActionState, form: FormData): Promise<Actio
 }
 
 export async function changePassword(_: ActionState, form: FormData): Promise<ActionState> {
-  const { supabase } = await getContext();
+  const { supabase, email } = await getContext();
   const password = z.string().min(8, "Use pelo menos 8 caracteres").max(72, "Use no máximo 72 caracteres")
     .safeParse(form.get("password"));
   if (!password.success) return { error: password.error.issues[0].message };
   if (password.data !== form.get("repeat")) return { error: "As senhas não são iguais" };
+  // An open session is not enough to take over the account.
+  const check = await supabase.auth.signInWithPassword({ email, password: String(form.get("current") ?? "") });
+  if (check.error) return { error: "Senha atual incorreta. Se você entra com Google, use \"Esqueci a senha\" para criar uma." };
   const { error } = await supabase.auth.updateUser({ password: password.data });
   return error ? { error: error.message } : { ok: "Senha alterada" };
 }

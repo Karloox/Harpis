@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -20,11 +21,12 @@ export default function Page({ searchParams }: Props) {
 
 async function Content({ searchParams }: Props) {
   const { erro } = await searchParams;
-  // The e-mail link opens a session through /auth/callback; a session means step 2.
+  // Step 2 only for a session opened by the e-mail link (marked in /auth/callback).
   let signedIn = false;
   if (configured()) {
     const supabase = await createClient();
-    signedIn = Boolean((await supabase.auth.getClaims()).data?.claims);
+    const userId = (await supabase.auth.getClaims()).data?.claims.sub;
+    signedIn = Boolean(userId) && (await cookies()).get("recovery")?.value === userId;
   }
 
   if (signedIn)

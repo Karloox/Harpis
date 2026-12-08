@@ -98,12 +98,16 @@ export async function updatePassword(_: FormState, form: FormData): Promise<Form
   if (input.data !== form.get("confirm")) return { error: "As senhas não são iguais." };
   if (!configured()) return { error: UNCONFIGURED };
   const supabase = await createClient();
+  const store = await cookies();
+  const userId = (await supabase.auth.getClaims()).data?.claims.sub;
+  if (!userId || store.get("recovery")?.value !== userId) return { error: "O link expirou. Peça um novo." };
   const { error } = await supabase.auth.updateUser({ password: input.data });
   if (error) {
     if (error.code === "same_password") return { error: "A nova senha precisa ser diferente da atual." };
     if (error.code === "weak_password") return { error: "Escolha uma senha mais forte." };
     return { error: "Não foi possível salvar a senha. Peça um novo link." };
   }
+  store.delete("recovery");
   redirect("/inicio");
 }
 
