@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { RECOVERY_SECONDS, signRecovery } from "../../(auth)/recovery";
 import { configured, safeNext } from "../../(auth)/safe-next";
 
 const otpType = z.enum(["signup", "email", "recovery", "invite", "magiclink", "email_change"]);
@@ -30,8 +31,8 @@ export async function GET(request: NextRequest) {
       : `/entrar?erro=link&next=${encodeURIComponent(next)}`;
   const response = NextResponse.redirect(new URL(ok ? next : failed, request.url));
   if (recovering) {
-    response.cookies.set("recovery", recovering, {
-      httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: 600,
+    response.cookies.set("recovery", signRecovery(recovering), {
+      httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: RECOVERY_SECONDS,
     });
   }
   return response;

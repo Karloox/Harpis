@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { requestReset, updatePassword } from "../actions";
+import { verifyRecovery } from "../recovery";
 import { configured } from "../safe-next";
 import { AuthForm, EmailField, PasswordField } from "../ui";
 
@@ -26,7 +27,7 @@ async function Content({ searchParams }: Props) {
   if (configured()) {
     const supabase = await createClient();
     const userId = (await supabase.auth.getClaims()).data?.claims.sub;
-    signedIn = Boolean(userId) && (await cookies()).get("recovery")?.value === userId;
+    signedIn = !!userId && verifyRecovery((await cookies()).get("recovery")?.value, userId);
   }
 
   if (signedIn)

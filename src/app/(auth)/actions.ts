@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { verifyRecovery } from "./recovery";
 import { configured, safeNext } from "./safe-next";
 
 export type FormState = { error?: string; sent?: string; exists?: boolean };
@@ -100,7 +101,7 @@ export async function updatePassword(_: FormState, form: FormData): Promise<Form
   const supabase = await createClient();
   const store = await cookies();
   const userId = (await supabase.auth.getClaims()).data?.claims.sub;
-  if (!userId || store.get("recovery")?.value !== userId) return { error: "O link expirou. Peça um novo." };
+  if (!userId || !verifyRecovery(store.get("recovery")?.value, userId)) return { error: "O link expirou. Peça um novo." };
   const { error } = await supabase.auth.updateUser({ password: input.data });
   if (error) {
     if (error.code === "same_password") return { error: "A nova senha precisa ser diferente da atual." };
