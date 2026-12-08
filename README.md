@@ -14,10 +14,6 @@ Da reunião à entrega, sem perder de onde cada coisa veio. Especificação em `
 
 `npm test` (regras de negócio e banco em PGlite), `npm run typecheck`, `npx eslint src tests`, `npm run build`.
 
-## Pendências conhecidas
+## O que falta
 
-- RN-002, RN-006, RN-009 e as regras da lixeira são conferidas só pelo app. Uma chamada direta à API do Supabase, por um membro do workspace, passa por cima.
-- Nada apaga a lixeira depois de 30 dias (RN-026); falta um job agendado.
-- Convites não são enviados por e-mail: o Dono copia o link.
-- Logos, fotos e imagens de documentos ficam no próprio banco; falta usar o Storage.
-- Termos, privacidade e ajuda estão com texto pendente.
+Veja [docs/O que falta.md](docs/O%20que%20falta.md).
