@@ -1,0 +1,255 @@
+// Migrações + RLS num Postgres em memória (PGlite), com o mínimo do Supabase simulado.
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+
+const dir = new URL("../supabase/migrations/", import.meta.url);
+const db = new PGlite();
+
+// Os "default privileges" liberam tudo, como nos projetos antigos do Supabase:
+// assim os testes provam que a migração revoga, e não só que concede.
+const stub = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create schema auth;
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text,
+                           raw_user_meta_data jsonb not null default '{}');
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema public, auth to anon, authenticated;
+  grant execute on function auth.uid() to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant execute on functions to anon, authenticated;
+  create publication supabase_realtime;
+`;
+
+/** Roda um comando como o usuário (uid) ou como anon (uid = null). */
+async function as(uid, sql, params) {
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [uid ?? ""]);
+  await db.exec(`set role ${uid ? "authenticated" : "anon"}`);
+  try {
+    return (await db.query(sql, params)).rows;
+  } finally {
+    await db.exec("reset role");
+  }
+}
+const one = async (uid, sql, params) => (await as(uid, sql, params))[0];
+const denied = (promise, re = /row-level security|permission denied|outro workspace|não é membro/) =>
+  assert.rejects(promise, re);
+
+async function user(email, name = email?.split("@")[0] ?? "Sem e-mail") {
+  const { rows } = await db.query(
+    "insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id",
+    [email, { full_name: name }],
+  );
+  return rows[0].id;
+}
+
+/** Workspace com um item de cada tipo. */
+async function world(uid, name) {
+  const w = { uid };
+  w.ws = (await one(uid, "select create_workspace($1) id", [name])).id;
+  const ins = async (table, cols) => {
+    const keys = Object.keys(cols);
+    return (await one(uid,
+      `insert into ${table} (${keys}) values (${keys.map((_, i) => "$" + (i + 1))}) returning id`,
+      Object.values(cols))).id;
+  };
+  w.project = await ins("projects", { workspace_id: w.ws, name: "Projeto", created_by: uid });
+  w.meeting = await ins("meetings", {
+    workspace_id: w.ws, project_id: w.project, title: "Reunião", starts_at: "2026-12-07T12:00:00Z", created_by: uid,
+  });
+  w.decision = await ins("decisions", { workspace_id: w.ws, meeting_id: w.meeting, text: "Decidido" });
+  w.step = await ins("next_steps", { workspace_id: w.ws, meeting_id: w.meeting, text: "Fazer algo" });
+  w.task = await ins("tasks", { workspace_id: w.ws, project_id: w.project, title: "Tarefa" });
+  w.document = await ins("documents", { workspace_id: w.ws, project_id: w.project, title: "Documento" });
+  w.template = (await one(uid, "select id from templates where workspace_id = $1 limit 1", [w.ws])).id;
+  return w;
+}
+
+const invite = async (w, email, extra = "") =>
+  one(w.uid, `insert into invites (workspace_id, email, invited_by${extra && ", " + extra.split("=")[0]})
+              values ($1, $2, $3${extra && ", " + extra.split("=")[1]}) returning id, token`, [w.ws, email, w.uid]);
+
+let ana, bia, A, B;
+before(async () => {
+  await db.exec(stub);
+  for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
+    await db.exec(readFileSync(new URL(f, dir), "utf8"));
+  }
+  ana = await user("ana@a.com", "Ana");
+  bia = await user("bia@b.com", "Bia");
+  A = await world(ana, "Alfa");
+  B = await world(bia, "Beta");
+});
+
+test("create_workspace: autor vira Dono e recebe os 3 modelos", async () => {
+  assert.equal((await one(ana, "select role from workspace_members where workspace_id = $1", [A.ws])).role, "owner");
+  assert.equal((await as(ana, "select 1 from templates where workspace_id = $1", [A.ws])).length, 3);
+});
+
+test("RN-004: não lê nem escreve no workspace alheio", async () => {
+  for (const t of ["workspaces", "projects", "meetings", "decisions", "next_steps", "tasks", "documents", "task_events"]) {
+    const col = t === "workspaces" ? "id" : "workspace_id";
+    assert.deepEqual(await as(ana, `select 1 from ${t} where ${col} = $1`, [B.ws]), [], t);
+  }
+  assert.deepEqual(await as(ana, "select 1 from profiles where id = $1", [bia]), []);
+  assert.deepEqual(await as(ana, "update tasks set title = 'invadida' where id = $1 returning id", [B.task]), []);
+  assert.deepEqual(await as(ana, "delete from projects where id = $1 returning id", [B.project]), []);
+  await denied(as(ana, "insert into projects (workspace_id, name, created_by) values ($1, 'Intruso', $2)", [B.ws, ana]));
+});
+
+test("anon não acessa tabelas nem funções, só get_invite", async () => {
+  await denied(as(null, "select 1 from workspaces"), /permission denied/);
+  await denied(as(null, "select 1 from templates"), /permission denied/);
+  for (const call of [
+    "create_workspace('Xis')", "accept_invite(gen_random_uuid())", "publish_document(gen_random_uuid())",
+    "create_task_from_next_step(gen_random_uuid())", "create_tasks_from_meeting(gen_random_uuid())",
+    "is_member(gen_random_uuid())", "is_owner(gen_random_uuid())",
+  ]) await denied(as(null, `select ${call}`), /permission denied for function/);
+});
+
+test("privilégios mínimos: histórico imutável e só o papel do membro muda", async () => {
+  await denied(as(ana, "update task_events set payload = '{}'"), /permission denied/);
+  await denied(as(ana, "delete from task_events"), /permission denied/);
+  await denied(as(ana, "delete from document_versions"), /permission denied/);
+  // sem isto, um Dono trocaria o user_id e colocaria um estranho sem convite
+  await denied(as(ana, "update workspace_members set user_id = $1 where workspace_id = $2", [bia, A.ws]), /permission denied/);
+  await as(ana, "update workspace_members set role = 'owner' where workspace_id = $1", [A.ws]);
+});
+
+test("referências a outro workspace são recusadas", async () => {
+  const attacks = [
+    ["meetings.project_id", `insert into meetings (workspace_id, project_id, title, starts_at, created_by)
+        values ('${A.ws}', '${B.project}', 'Xis', now(), '${ana}')`],
+    ["tasks.project_id", `insert into tasks (workspace_id, project_id, title) values ('${A.ws}', '${B.project}', 'Xis')`],
+    ["tasks.project_id update", `update tasks set project_id = '${B.project}' where id = '${A.task}'`],
+    ["tasks.origin_id", `insert into tasks (workspace_id, project_id, title, origin_type, origin_id)
+        values ('${A.ws}', '${A.project}', 'Xis', 'meeting', '${B.meeting}')`],
+    ["documents.project_id", `insert into documents (workspace_id, project_id, title) values ('${A.ws}', '${B.project}', 'Xis')`],
+    ["documents.template_id", `update documents set template_id = '${B.template}' where id = '${A.document}'`],
+    ["templates.base_template_id", `update templates set base_template_id = '${B.template}' where id = '${A.template}'`],
+    ["decisions.meeting_id", `insert into decisions (workspace_id, meeting_id, text) values ('${A.ws}', '${B.meeting}', 'Xis')`],
+    ["next_steps.meeting_id", `insert into next_steps (workspace_id, meeting_id, text) values ('${A.ws}', '${B.meeting}', 'Xis')`],
+    ["next_steps.decision_id", `update next_steps set decision_id = '${B.decision}' where id = '${A.step}'`],
+    ["next_steps.task_id", `update next_steps set task_id = '${B.task}' where id = '${A.step}'`],
+    ["task_events.task_id", `insert into task_events (workspace_id, task_id, kind) values ('${A.ws}', '${B.task}', 'comment')`],
+    ["tasks.assignee_id", `update tasks set assignee_id = '${bia}' where id = '${A.task}'`],
+    ["next_steps.assignee_id", `update next_steps set assignee_id = '${bia}' where id = '${A.step}'`],
+    ["meeting_participants.user_id", `insert into meeting_participants values ('${A.meeting}', '${bia}')`],
+  ];
+  const passed = [];
+  for (const [name, sql] of attacks) {
+    try { await denied(as(ana, sql)); } catch { passed.push(name); }
+  }
+  assert.deepEqual(passed, []);
+  await as(ana, "insert into meeting_participants values ($1, $2)", [A.meeting, ana]);
+});
+
+test("quem é Dono dos dois não move itens entre workspaces", async () => {
+  const eva = await user("eva@e.com");
+  const x = await world(eva, "Xis um");
+  const y = await world(eva, "Xis dois");
+  await denied(as(eva, "update projects set workspace_id = $1, name = 'Movido' where id = $2", [y.ws, x.project]));
+});
+
+test("exclusão definitiva em cascata continua funcionando", async () => {
+  const w = await world(await user("caio@c.com"), "Cascata");
+  await as(w.uid, "update next_steps set decision_id = $1, task_id = $2 where id = $3", [w.decision, w.task, w.step]);
+  await as(w.uid, "delete from meetings where id = $1", [w.meeting]);
+  await as(w.uid, "delete from projects where id = $1", [w.project]);
+  await as(w.uid, "delete from workspaces where id = $1", [w.ws]);
+});
+
+test("accept_invite: válido, usado, expirado, revogado, e-mail errado ou ausente", async () => {
+  const davi = await user("Davi@d.com");
+  const ok = await invite(A, "davi@d.com");
+  const accept = (uid, token) => as(uid, "select accept_invite($1)", [token]);
+
+  await assert.rejects(accept(bia, ok.token), /outro e-mail/);
+  await assert.rejects(accept(await user(null), ok.token), /outro e-mail/); // login anônimo ou por telefone
+  await accept(davi, ok.token);
+  assert.equal((await one(davi, "select role from workspace_members where user_id = $1", [davi])).role, "member");
+  await assert.rejects(accept(davi, ok.token), /já usado/);
+
+  const old = await invite(A, "davi@d.com", "expires_at=now() - interval '1 minute'");
+  await assert.rejects(accept(davi, old.token), /expirado/);
+  const gone = await invite(A, "davi@d.com", "revoked_at=now()");
+  await assert.rejects(accept(davi, gone.token), /inválido/);
+  await assert.rejects(accept(davi, "00000000-0000-0000-0000-000000000000"), /inválido/);
+});
+
+test("get_invite: só o necessário para T-05, também para anon", async () => {
+  const get = (token, uid = null) => as(uid, "select * from get_invite($1)", [token]);
+  const row = { workspace_name: "Alfa", workspace_logo_url: null, inviter_name: "Ana", email: "z@z.com" };
+
+  const fresh = await invite(A, "z@z.com");
+  assert.deepEqual(await get(fresh.token), [{ ...row, status: "valid" }]);
+  assert.deepEqual(await get(fresh.token, bia), [{ ...row, status: "valid" }]);
+  for (const [status, extra] of [
+    ["used", "accepted_at=now()"], ["revoked", "revoked_at=now()"], ["expired", "expires_at=now() - interval '1 day'"],
+  ]) assert.equal((await get((await invite(A, "z@z.com", extra)).token))[0].status, status);
+  assert.deepEqual(await get("00000000-0000-0000-0000-000000000000"), []);
+
+  // invited_by forjado não revela o nome de quem não é do workspace
+  const forged = await one(ana, "insert into invites (workspace_id, email, invited_by) values ($1, 'z@z.com', $2) returning token", [A.ws, bia]);
+  assert.equal((await get(forged.token))[0].inviter_name, null);
+});
+
+test("create_task_from_next_step e origem imutável (RN-010, RN-013)", async () => {
+  const convert = (uid = ana) => one(uid, "select create_task_from_next_step($1) id", [A.step]);
+  await assert.rejects(convert(), /responsável/);
+  await as(ana, "update next_steps set assignee_id = $1 where id = $2", [ana, A.step]);
+  await assert.rejects(convert(), /prazo/);
+  await as(ana, "update next_steps set due_date = '2026-12-10' where id = $1", [A.step]);
+  await assert.rejects(convert(bia), /não encontrado/);
+
+  const { id } = await convert();
+  assert.equal((await convert()).id, id); // não duplica
+  const task = await one(ana, "select origin_type, origin_id, project_id, status from tasks where id = $1", [id]);
+  assert.deepEqual(task, { origin_type: "meeting", origin_id: A.meeting, project_id: A.project, status: "todo" });
+
+  await assert.rejects(as(ana, "update tasks set origin_type = 'manual', origin_id = null where id = $1", [id]), /origem/);
+  await assert.rejects(as(ana, "update tasks set origin_id = $1 where id = $2", [A.decision, id]), /origem/);
+
+  await as(ana, "update next_steps set task_id = null, decision_id = $1 where id = $2", [A.decision, A.step]);
+  assert.equal((await one(ana, "select create_tasks_from_meeting($1) n", [A.meeting])).n, 1);
+  assert.equal((await one(ana, "select count(*)::int n from tasks where origin_id = $1", [A.decision])).n, 1);
+});
+
+test("publish_document e volta para rascunho (RN-020)", async () => {
+  const publish = (uid = ana) => one(uid, "select publish_document($1, 'nota') v", [A.document]);
+  const state = () => one(ana, "select status, version_major, version_minor from documents where id = $1", [A.document]);
+  await assert.rejects(publish(bia), /não encontrado/);
+  assert.equal((await publish()).v, "1.0");
+  assert.deepEqual(await state(), { status: "published", version_major: 1, version_minor: 0 });
+  await as(ana, "update documents set title = 'Novo título' where id = $1", [A.document]);
+  assert.deepEqual(await state(), { status: "draft", version_major: 1, version_minor: 1 });
+  assert.equal((await publish()).v, "2.0");
+  assert.deepEqual(await as(bia, "select 1 from document_versions where document_id = $1", [A.document]), []);
+});
+
+test("T-23: e-mails só para membros; quem sai deixa de ser responsável", async () => {
+  const dona = await user("dona@c.com");
+  const caio = await user("caio@c.com");
+  const C = await world(dona, "Gama");
+  const { token } = await invite(C, "caio@c.com");
+  await as(caio, "select accept_invite($1)", [token]);
+
+  const emails = await as(caio, "select email from member_emails($1) order by email", [C.ws]);
+  assert.deepEqual(emails.map((r) => r.email), ["caio@c.com", "dona@c.com"]);
+  assert.equal((await as(bia, "select * from member_emails($1)", [C.ws])).length, 0);
+  await denied(as(null, "select * from member_emails($1)", [C.ws]));
+
+  await as(dona, "update tasks set assignee_id = $1 where id = $2", [caio, C.task]);
+  await as(dona, "update next_steps set assignee_id = $1 where id = $2", [caio, C.step]);
+  await as(dona, "delete from workspace_members where workspace_id = $1 and user_id = $2", [C.ws, caio]);
+  for (const [table, id] of [["tasks", C.task], ["next_steps", C.step]]) {
+    assert.equal((await one(dona, `select assignee_id from ${table} where id = $1`, [id])).assignee_id, null);
+  }
+
+  // excluir o workspace com tarefa atribuída não pode esbarrar no gatilho
+  await as(dona, "update tasks set assignee_id = $1 where id = $2", [dona, C.task]);
+  await as(dona, "delete from workspaces where id = $1", [C.ws]);
+});
