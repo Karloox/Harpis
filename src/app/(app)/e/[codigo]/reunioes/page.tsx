@@ -27,20 +27,13 @@ export default async function MeetingsPage({ searchParams }: {
   const { supabase, userId, workspace } = await getContext();
   const tz = workspace.timezone;
 
-  const { data: projects, error: projectsError } = await supabase
-    .from("projects")
-    .select("id, name, archived_at")
-    .eq("workspace_id", workspace.id)
-    .is("deleted_at", null)
-    .order("name");
-  if (projectsError) throw new Error(projectsError.message);
-
-  const projectId = projects.some((p) => p.id === one("projeto")) ? one("projeto") : "";
   const status = STATUS_LABELS.find((s) => s.value === one("status"))?.value ?? "";
   const page = Math.max(1, Number.parseInt(one("pagina"), 10) || 1);
   const day = today(tz);
   const startOfToday = zonedToUtc(`${day}T00:00`, tz);
 
+  // Trusted only after the project list confirms it exists (below); the query itself is scoped to this company.
+  const wanted = /^[0-9a-f-]{36}$/i.test(one("projeto")) ? one("projeto") : "";
   const query = () => {
     let q = supabase
       .from("meetings")
@@ -48,11 +41,13 @@ export default async function MeetingsPage({ searchParams }: {
       .eq("workspace_id", workspace.id)
       .is("deleted_at", null)
       .is("projects.deleted_at", null);
-    if (projectId) q = q.eq("project_id", projectId);
+    if (wanted) q = q.eq("project_id", wanted);
     if (status) q = q.eq("status", status);
     return q;
   };
-  const [upcoming, past, members] = await Promise.all([
+  const [projectsResult, upcoming, past, members] = await Promise.all([
+    supabase.from("projects").select("id, name, archived_at")
+      .eq("workspace_id", workspace.id).is("deleted_at", null).order("name"),
     // ponytail: upcoming is not paginated; the API caps it at 1000 rows.
     query().gte("starts_at", startOfToday).order("starts_at"),
     query()
@@ -61,8 +56,10 @@ export default async function MeetingsPage({ searchParams }: {
       .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     getMembers(workspace.id),
   ]);
-  const failure = upcoming.error ?? past.error;
+  const failure = projectsResult.error ?? upcoming.error ?? past.error;
   if (failure) throw new Error(failure.message);
+  const projects = projectsResult.data ?? [];
+  const projectId = projects.some((p) => p.id === wanted) ? wanted : "";
 
   const next = upcoming.data as unknown as Row[];
   const previous = past.data as unknown as Row[];

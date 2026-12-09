@@ -385,3 +385,17 @@ test("RN-009: só o autor ou o Dono reabre a reunião", async () => {
   await assert.rejects(as(w.membro, "update meetings set created_by = $1 where id = $2", [w.membro, w.meeting]), /autor/);
   assert.equal(await set(w.uid, "in_progress"), 1);
 });
+
+test("reunião nova (Dono e Membro) aparece na lista depois de criada com participantes", async () => {
+  const w = await team("lista");
+  for (const uid of [w.uid, w.membro]) {
+    const [m] = await as(uid, `insert into meetings (workspace_id, project_id, title, starts_at, status, agenda, created_by)
+      values ($1, $2, 'Nova', now() + interval '1 day', 'scheduled', '[]', $3) returning id`, [w.ws, w.project, uid]);
+    await as(uid, "insert into meeting_participants (meeting_id, user_id) values ($1, $2), ($1, $3)", [m.id, w.uid, w.membro]);
+    const rows = await as(uid, `select m.id, p.name, (select count(*) from meeting_participants x where x.meeting_id = m.id)::int as n
+      from meetings m join projects p on p.id = m.project_id
+      where m.workspace_id = $1 and m.deleted_at is null and p.deleted_at is null and m.id = $2`, [w.ws, m.id]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].n, 2);
+  }
+});

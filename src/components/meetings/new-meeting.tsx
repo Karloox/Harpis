@@ -56,7 +56,10 @@ export function NewMeeting({ projects, members, userId, defaultStart, defaultPro
         if (result.error) return setError(result.error);
         setForm(empty());
         if (openNow) router.push(`/reunioes/${result.id}`);
-        else close();
+        else {
+          close();
+          router.refresh();
+        }
       } catch {
         setError("Não foi possível criar a reunião. Verifique a conexão e tente de novo.");
       }
