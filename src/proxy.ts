@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { codeOf, wsPath } from "@/lib/links";
 
 const PRIVATE = ["/e", "/inicio", "/projetos", "/reunioes", "/documentos", "/configuracoes", "/onboarding"];
-const GUEST_ONLY = ["/entrar", "/criar-conta"];
+// "/" is the public presentation page; someone already signed in goes straight to the app.
+const GUEST_ONLY = ["/", "/entrar", "/criar-conta"];
 
 export async function proxy(request: NextRequest) {
   // The company always comes from the address; a header sent by the browser is discarded.
