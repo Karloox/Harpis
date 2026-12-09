@@ -20,12 +20,14 @@ alter table meeting_shares enable row level security;
 create function can_share_meeting(m uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from meetings x
-                  where x.id = m and (x.created_by = auth.uid() or is_owner(x.workspace_id)));
+                  where x.id = m and is_member(x.workspace_id)
+                    and (x.created_by = auth.uid() or is_owner(x.workspace_id)));
 $$;
 revoke execute on function can_share_meeting(uuid) from public, anon;
 grant execute on function can_share_meeting(uuid) to authenticated;
 
-create policy shares_select on meeting_shares for select using (is_member(workspace_id));
+-- Quem gerencia o link vê os links; os demais membros não precisam saber que eles existem.
+create policy shares_select on meeting_shares for select using (is_member(workspace_id) and can_share_meeting(meeting_id));
 create policy shares_insert on meeting_shares for insert with check (
   created_by = auth.uid()
   and expires_at > now() and expires_at <= now() + interval '91 days'

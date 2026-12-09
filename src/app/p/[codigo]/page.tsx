@@ -75,7 +75,7 @@ async function Content({ params }: Props) {
         <strong>Participantes:</strong> {minutes.participants.length ? minutes.participants.join(", ") : "Nenhum registrado"}
       </p>
       <Section title="Pauta" empty="Nenhum tópico.">
-        {minutes.agenda.filter((a) => a.text.trim()).map((a, i) => (
+        {minutes.agenda.filter((a) => typeof a?.text === "string" && a.text.trim()).map((a, i) => (
           <li key={i} className={a.level ? "ml-6" : ""}>• {a.text}</li>
         ))}
       </Section>

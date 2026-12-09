@@ -471,5 +471,20 @@ test("link da ata: anon e outra empresa não leem meeting_shares", async () => {
   await share(w.uid, w, "x1");
   await denied(as(null, "select 1 from meeting_shares"), /permission denied/);
   assert.deepEqual(await as(outro.uid, "select id from meeting_shares"), []);
-  assert.equal((await as(w.membro, "select id from meeting_shares")).length, 1);
+  assert.equal((await as(w.uid, "select id from meeting_shares")).length, 1);
+  assert.deepEqual(await as(w.membro, "select id from meeting_shares"), []);
+});
+
+test("link da ata: ex-membro autor da reunião não cria nem revoga links", async () => {
+  const w = await team("link6");
+  const m = (await one(w.membro, `insert into meetings (workspace_id, project_id, title, starts_at, created_by)
+    values ($1, $2, 'Do membro', now(), $3) returning id`, [w.ws, w.project, w.membro])).id;
+  await as(w.uid, "update meetings set status = 'done' where id = $1", [m]);
+  const mine = { ...w, meeting: m };
+  const { id } = await share(w.membro, mine, "membro1");
+  await as(w.uid, "delete from workspace_members where user_id = $1 and workspace_id = $2", [w.membro, w.ws]);
+  // sem "returning": o INSERT em si precisa ser recusado, não só a leitura do resultado
+  await denied(as(w.membro, "insert into meeting_shares (workspace_id, meeting_id, token_hash) values ($1, $2, $3)",
+    [w.ws, m, sha("membro2")]), /row-level security/);
+  assert.equal(await changed(w.membro, "update meeting_shares set revoked_at = now() where id = $1", [id]), 0);
 });
