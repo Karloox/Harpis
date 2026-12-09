@@ -49,6 +49,7 @@ As permissões por papel, o projeto arquivado, a reabertura de reunião e a lixe
 
 - [ ] Apagar de vez a lixeira depois de 30 dias (RN-026), com uma tarefa agendada no banco.
 - [ ] Aplicar a migração 007 (link de leitura da ata) no Supabase e testar o link em aba anônima.
+- [ ] Informar o canal de contato (e-mail) nos Termos e na Privacidade antes do lançamento; a LGPD exige um canal para o titular dos dados. Pedir revisão de um advogado nos dois textos.
 - [ ] Enviar o convite por e-mail. Hoje o Dono copia o link.
 - [ ] Configurar um serviço de e-mail próprio no Supabase. O padrão tem limite baixo de envios.
 - [ ] Guardar logos, fotos e imagens de documentos no Storage. Hoje ficam dentro do banco, e cada documento aceita cerca de 850 KB de imagens.
