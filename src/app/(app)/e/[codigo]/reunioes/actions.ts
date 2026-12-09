@@ -101,7 +101,7 @@ export async function createMeeting(input: z.input<typeof newMeeting>): Promise<
     const { error: participantsError } = await ctx.supabase.from("meeting_participants").insert(rows);
     if (participantsError) {
       // Undo, so that trying again does not create a second meeting.
-      await ctx.supabase.from("meetings").delete().eq("id", meeting.id);
+      await ctx.supabase.from("meetings").update({ deleted_at: new Date().toISOString(), deleted_by: ctx.userId }).eq("id", meeting.id);
       return { error: participantsError.message };
     }
   }

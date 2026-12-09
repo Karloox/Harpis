@@ -245,6 +245,8 @@ export async function restoreItem(_: ActionState, form: FormData): Promise<Actio
     if (project.data.length) alsoProject = `&projeto=${row.project_id}`;
   }
   const { error } = await supabase.from(table).update(restored).eq("id", id).eq("workspace_id", workspace.id);
+  // 42501: the database refuses writes inside an archived project (RN-006).
+  if (error?.code === "42501") return { error: "O projeto está arquivado. Reative o projeto antes de restaurar." };
   if (error) return { error: error.code === "23505" ? NAME_TAKEN : error.message };
   // The row leaves the list, so the notice travels in the URL.
   redirect(await wsHref(`/configuracoes/lixeira?restaurado=1${alsoProject}`));

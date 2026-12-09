@@ -163,8 +163,10 @@ test("quem é Dono dos dois não move itens entre workspaces", async () => {
 test("exclusão definitiva em cascata continua funcionando", async () => {
   const w = await world(await user("caio@c.com"), "Cascata");
   await as(w.uid, "update next_steps set decision_id = $1, task_id = $2 where id = $3", [w.decision, w.task, w.step]);
-  await as(w.uid, "delete from meetings where id = $1", [w.meeting]);
-  await as(w.uid, "delete from projects where id = $1", [w.project]);
+  for (const [table, id] of [["meetings", w.meeting], ["projects", w.project]]) {
+    await as(w.uid, `update ${table} set deleted_at = now() where id = $1`, [id]);
+    assert.equal((await as(w.uid, `delete from ${table} where id = $1 returning id`, [id])).length, 1, table);
+  }
   await as(w.uid, "delete from workspaces where id = $1", [w.ws]);
 });
 
@@ -293,4 +295,93 @@ test("código da empresa: aleatório, único e imutável", async () => {
   assert.match(a, /^[0-9a-f]{20}$/);
   assert.notEqual(a, b);
   await assert.rejects(as(ana, "update workspaces set code = 'meu-codigo' where id = $1", [A.ws]), /não pode ser alterado/);
+});
+
+/** Workspace com uma Dona (w.uid) e um Membro. */
+async function team(name) {
+  const dona = await user(`dona.${name}@t.com`), membro = await user(`membro.${name}@t.com`);
+  const w = await world(dona, name);
+  const { token } = await invite(w, `membro.${name}@t.com`);
+  await as(membro, "select accept_invite($1)", [token]);
+  return { ...w, membro };
+}
+const changed = async (uid, sql, params) => (await as(uid, sql + " returning 1", params)).length;
+const trash = (uid, table, id) => changed(uid, `update ${table} set deleted_at = now() where id = $1`, [id]);
+const restore = (uid, table, id) => changed(uid, `update ${table} set deleted_at = null, deleted_by = null where id = $1`, [id]);
+
+test("RN-002: só o Dono arquiva, exclui ou restaura projeto", async () => {
+  const w = await team("papeis");
+  const only = /Só o Dono/;
+  await assert.rejects(as(w.membro, "update projects set archived_at = now() where id = $1", [w.project]), only);
+  await assert.rejects(trash(w.membro, "projects", w.project), only);
+  assert.equal(await changed(w.membro, "update projects set name = 'Renomeado' where id = $1", [w.project]), 1);
+  assert.equal(await trash(w.uid, "projects", w.project), 1);
+  await assert.rejects(restore(w.membro, "projects", w.project), only);
+  assert.equal(await restore(w.uid, "projects", w.project), 1);
+});
+
+test("lixeira: restaura quem excluiu ou o Dono; autor da exclusão não é forjável", async () => {
+  const w = await team("lixeira");
+  for (const [table, id] of [["tasks", w.task], ["meetings", w.meeting], ["documents", w.document]]) {
+    assert.equal(await trash(w.uid, table, id), 1, table);
+    await assert.rejects(restore(w.membro, table, id), /quem excluiu ou o Dono/);
+    await assert.rejects(as(w.membro, `update ${table} set deleted_by = $1 where id = $2`, [w.membro, id]), /quem excluiu ou o Dono/);
+    assert.equal(await restore(w.uid, table, id), 1);
+    await as(w.membro, `update ${table} set deleted_at = now(), deleted_by = $1 where id = $2`, [w.uid, id]);
+    assert.equal((await one(w.uid, `select deleted_by from ${table} where id = $1`, [id])).deleted_by, w.membro, table);
+    assert.equal(await restore(w.membro, table, id), 1);
+  }
+});
+
+test("exclusão definitiva: só o Dono, e só o que está na lixeira", async () => {
+  const w = await team("definitiva");
+  for (const [table, id] of [["tasks", w.task], ["documents", w.document], ["meetings", w.meeting], ["projects", w.project]]) {
+    const wipe = (uid) => changed(uid, `delete from ${table} where id = $1`, [id]);
+    assert.equal(await wipe(w.uid), 0, table + " fora da lixeira");
+    await trash(w.uid, table, id);
+    assert.equal(await wipe(w.membro), 0, table + " por Membro");
+    assert.equal(await wipe(w.uid), 1, table);
+  }
+});
+
+test("RN-006: projeto arquivado é somente leitura no banco", async () => {
+  const w = await team("arquivo");
+  await as(w.uid, "update next_steps set assignee_id = $1 where id = $2", [w.membro, w.step]);
+  await as(w.uid, "update tasks set assignee_id = $1 where id = $2", [w.membro, w.task]);
+  await as(w.uid, "update projects set archived_at = now() where id = $1", [w.project]);
+
+  for (const uid of [w.membro, w.uid]) {
+    for (const [table, id, set] of [
+      ["tasks", w.task, "title = 'Mudou'"], ["meetings", w.meeting, "title = 'Mudou'"],
+      ["documents", w.document, "title = 'Mudou'"], ["decisions", w.decision, "text = 'Mudou'"],
+      ["next_steps", w.step, "text = 'Mudou'"],
+    ]) assert.equal(await changed(uid, `update ${table} set ${set} where id = $1`, [id]), 0, table);
+    assert.equal(await changed(uid, "delete from decisions where id = $1", [w.decision]), 0);
+  }
+  for (const sql of [
+    `insert into tasks (workspace_id, project_id, title) values ('${w.ws}', '${w.project}', 'Nova')`,
+    `insert into documents (workspace_id, project_id, title) values ('${w.ws}', '${w.project}', 'Novo')`,
+    `insert into meetings (workspace_id, project_id, title, starts_at, created_by) values ('${w.ws}', '${w.project}', 'Nova', now(), '${w.uid}')`,
+    `insert into decisions (workspace_id, meeting_id, text) values ('${w.ws}', '${w.meeting}', 'Nova')`,
+    `insert into next_steps (workspace_id, meeting_id, text) values ('${w.ws}', '${w.meeting}', 'Novo passo')`,
+    `insert into meeting_participants values ('${w.meeting}', '${w.uid}')`,
+    `insert into task_checklist_items (task_id, text) values ('${w.task}', 'Item')`,
+    `insert into task_events (workspace_id, task_id, kind) values ('${w.ws}', '${w.task}', 'comment')`,
+  ]) await denied(as(w.uid, sql));
+  await assert.rejects(as(w.membro, "update projects set name = 'Mudou' where id = $1", [w.project]), /arquivado/);
+
+  // Remover a pessoa continua funcionando, e o Dono ainda pode excluir e reativar.
+  assert.equal(await changed(w.uid, "delete from workspace_members where user_id = $1", [w.membro]), 1);
+  assert.equal((await one(w.uid, "select assignee_id from tasks where id = $1", [w.task])).assignee_id, null);
+  assert.equal(await changed(w.uid, "update projects set archived_at = null where id = $1", [w.project]), 1);
+  assert.equal(await changed(w.uid, "update tasks set title = 'Voltou' where id = $1", [w.task]), 1);
+});
+
+test("RN-009: só o autor ou o Dono reabre a reunião", async () => {
+  const w = await team("reabrir");
+  const set = (uid, status) => changed(uid, "update meetings set status = $1 where id = $2", [status, w.meeting]);
+  assert.equal(await set(w.membro, "done"), 1);
+  await assert.rejects(set(w.membro, "in_progress"), /autor ou o Dono/);
+  await assert.rejects(as(w.membro, "update meetings set created_by = $1 where id = $2", [w.membro, w.meeting]), /autor/);
+  assert.equal(await set(w.uid, "in_progress"), 1);
 });
