@@ -399,3 +399,71 @@ test("reunião nova (Dono e Membro) aparece na lista depois de criada com partic
     assert.equal(rows[0].n, 2);
   }
 });
+
+// ---------- link de leitura da ata ----------
+const done = (w) => as(w.uid, "update meetings set status = 'done' where id = $1", [w.meeting]);
+const share = (uid, w, token, expires = "now() + interval '30 days'") =>
+  one(uid, `insert into meeting_shares (workspace_id, meeting_id, token_hash, expires_at)
+            values ($1, $2, $3, ${expires}) returning id`, [w.ws, w.meeting, sha(token)]);
+const minutes = async (token) => (await one(null, "select shared_minutes($1) m", [sha(token)])).m;
+
+test("link da ata: válido devolve só campos de exibição", async () => {
+  const w = await team("link1");
+  await as(w.uid, "insert into meeting_participants (meeting_id, user_id) values ($1, $2)", [w.meeting, w.membro]);
+  await done(w);
+  await share(w.uid, w, "abc");
+  const m = await minutes("abc");
+  assert.equal(m.title, "Reunião");
+  assert.deepEqual(m.decisions, ["Decidido"]);
+  assert.equal(m.steps[0].text, "Fazer algo");
+  assert.deepEqual(m.participants, ["membro.link1"]);
+  const raw = JSON.stringify(m);
+  assert.ok(!raw.includes("@t.com") && !raw.includes(w.uid) && !raw.includes(w.membro));
+});
+
+test("link da ata: expirado, revogado, reaberto, excluído, projeto fora do ar e código errado devolvem null", async () => {
+  const w = await team("link2");
+  await done(w);
+  await share(w.uid, w, "velho", "now() - interval '1 minute'");
+  assert.equal(await minutes("velho"), null);
+  const { id } = await share(w.uid, w, "bom");
+  assert.ok(await minutes("bom"));
+  assert.equal(await minutes("errado"), null);
+  assert.equal(await minutes(""), null);
+  await as(w.uid, "update meetings set status = 'in_progress' where id = $1", [w.meeting]);
+  assert.equal(await minutes("bom"), null);
+  await done(w);
+  assert.ok(await minutes("bom"));
+  await trash(w.uid, "meetings", w.meeting);
+  assert.equal(await minutes("bom"), null);
+  await restore(w.uid, "meetings", w.meeting);
+  await trash(w.uid, "projects", w.project);
+  assert.equal(await minutes("bom"), null);
+  await restore(w.uid, "projects", w.project);
+  await as(w.uid, "update projects set archived_at = now() where id = $1", [w.project]);
+  assert.equal(await minutes("bom"), null);
+  await as(w.uid, "update projects set archived_at = null where id = $1", [w.project]);
+  await as(w.uid, "update meeting_shares set revoked_at = now() where id = $1", [id]);
+  assert.equal(await minutes("bom"), null);
+});
+
+test("link da ata: só autor ou Dono cria e revoga; só revoked_at muda; só reunião concluída", async () => {
+  const w = await team("link3");
+  await denied(share(w.uid, w, "cedo"), /row-level security/);
+  await done(w);
+  await denied(share(w.membro, w, "intruso"), /row-level security/);
+  const { id } = await share(w.uid, w, "ok");
+  assert.equal(await changed(w.membro, "update meeting_shares set revoked_at = now() where id = $1", [id]), 0);
+  await assert.rejects(as(w.uid, "update meeting_shares set expires_at = now() + interval '1 year' where id = $1", [id]), /permission denied/);
+  assert.equal(await changed(w.uid, "update meeting_shares set revoked_at = now() where id = $1", [id]), 1);
+  await denied(as(w.uid, "delete from meeting_shares where id = $1", [id]), /permission denied/);
+});
+
+test("link da ata: anon e outra empresa não leem meeting_shares", async () => {
+  const w = await team("link4"), outro = await team("link5");
+  await done(w);
+  await share(w.uid, w, "x1");
+  await denied(as(null, "select 1 from meeting_shares"), /permission denied/);
+  assert.deepEqual(await as(outro.uid, "select id from meeting_shares"), []);
+  assert.equal((await as(w.membro, "select id from meeting_shares")).length, 1);
+});
