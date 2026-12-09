@@ -1,4 +1,6 @@
 import { CalendarClock, TriangleAlert } from "lucide-react";
+import Form from "next/form";
+import { LiveFilter } from "@/components/live-filter";
 import Link from "@/components/ws-link";
 import { Avatars, STATUS_LABELS, StatusBadge } from "@/components/meetings/bits";
 import { upcomingGroup, wallClock, zonedToUtc, type Status } from "@/components/meetings/lib";
@@ -99,7 +101,7 @@ export default async function MeetingsPage({ searchParams }: {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="page-title">Reuniões</h1>
         <div className="flex flex-wrap items-end gap-2">
-        <form action={formAction} className="flex flex-wrap items-end gap-2">
+        <Form action={formAction} className="flex flex-wrap items-end gap-2">
           <label>
             <span className="label">Projeto</span>
             <select name="projeto" className="input" defaultValue={projectId} key={projectId}>
@@ -114,8 +116,8 @@ export default async function MeetingsPage({ searchParams }: {
               {STATUS_LABELS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </label>
-          <button type="submit" className="btn-secondary">Filtrar</button>
-        </form>
+          <LiveFilter />
+        </Form>
         {!empty && newMeeting}
         </div>
       </div>

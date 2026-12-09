@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "@/components/ws-link";
 
-type Toast = { message: string; undo?: () => void };
+type Toast = { message: string; undo?: () => void; link?: { href: string; label: string } };
 const EVENT = "harpis:toast";
 
-export const toast = (message: string, undo?: () => void) =>
-  window.dispatchEvent(new CustomEvent<Toast>(EVENT, { detail: { message, undo } }));
+export const toast = (message: string, undo?: () => void, link?: Toast["link"]) =>
+  window.dispatchEvent(new CustomEvent<Toast>(EVENT, { detail: { message, undo, link } }));
 
 export function Toaster() {
   const [current, setCurrent] = useState<Toast | null>(null);
@@ -26,6 +27,11 @@ export function Toaster() {
       {current && (
         <div className="card flex items-center gap-3 px-4 py-2 shadow-float">
           {current.message}
+          {current.link && (
+            <Link href={current.link.href} className="btn-ghost text-primary" onClick={() => setCurrent(null)}>
+              {current.link.label}
+            </Link>
+          )}
           {current.undo && (
             <button
               type="button"

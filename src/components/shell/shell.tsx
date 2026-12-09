@@ -13,6 +13,7 @@ import { Modal } from "@/components/modal";
 import { NewTaskDialog } from "@/components/new-task-dialog";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "./avatar";
+import { Toaster } from "@/components/tasks/toast";
 import { Search } from "./search";
 
 const NAV = [
@@ -98,6 +99,7 @@ export function Shell({ workspace, workspaces, user, projects, startCollapsed, c
         <main className="mx-auto w-full max-w-[1200px] p-4 md:px-8 md:py-10">{children}</main>
       </div>
 
+      <Toaster />
       <Search open={search} onClose={() => setSearch(false)} workspaceId={workspace.id} />
       <NewTaskDialog open={newTask} onClose={() => setNewTask(false)} />
       <Modal open={help} onClose={() => setHelp(false)} title="Atalhos do teclado">

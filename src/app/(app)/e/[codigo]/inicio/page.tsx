@@ -1,8 +1,7 @@
-import { TriangleAlert } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "@/components/ws-link";
 import { ActionForm } from "@/components/shell/action-form";
-import { Toaster } from "@/components/tasks/toast";
 import { getContext } from "@/lib/context";
 import { dueState, relativeDay, today } from "@/lib/dates";
 import { getOrigins } from "@/lib/tasks-origin";
@@ -24,14 +23,18 @@ type Meeting = { title: string };
 /** T-06, RN-025: only the signed-in person's day. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ tarefa?: string; tour?: string }> }) {
   const { tarefa, tour } = await searchParams;
-  const { supabase, userId, email, workspace } = await getContext();
+  const { supabase, userId, email, workspace, role } = await getContext();
   const tz = workspace.timezone;
   const now = new Date();
   const day = today(tz, now);
   const weekEnd = new Date(Date.parse(day) + 7 * 86_400_000).toISOString().slice(0, 10);
   const around = (hours: number) => new Date(now.getTime() + hours * 3_600_000).toISOString();
 
-  const [profile, meetingRows, taskRows, stepRows] = await Promise.all([
+  const count = (table: "projects" | "meetings" | "workspace_members") => {
+    const q = supabase.from(table).select(table === "workspace_members" ? "user_id" : "id", { count: "exact", head: true }).eq("workspace_id", workspace.id);
+    return table === "workspace_members" ? q : q.is("deleted_at", null);
+  };
+  const [profile, meetingRows, taskRows, stepRows, projectTotal, meetingTotal, memberTotal] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     // ±48 h covers "today" in any time zone; the exact day is filtered below.
     supabase.from("meetings")
@@ -49,8 +52,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       .eq("workspace_id", workspace.id).is("task_id", null)
       .eq("meetings.created_by", userId).eq("meetings.status", "done").is("meetings.deleted_at", null)
       .is("meetings.projects.deleted_at", null).is("meetings.projects.archived_at", null),
+    count("projects"),
+    count("meetings"),
+    count("workspace_members"),
   ]);
-  const failed = [meetingRows, taskRows, stepRows].find((r) => r.error);
+  const failed = [meetingRows, taskRows, stepRows, projectTotal, meetingTotal, memberTotal].find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
 
   const meetings = meetingRows.data!.filter(
@@ -84,7 +90,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     ? (await supabase.from("meetings").select("id").eq("workspace_id", workspace.id).eq("title", "Reunião de exemplo")
         .is("deleted_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle()).data
     : null;
-  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const steps = [
+    { done: (projectTotal.count ?? 0) > 0, text: "Criar o primeiro projeto", href: "/projetos?novo=1" },
+    { done: (meetingTotal.count ?? 0) > 0, text: "Marcar a primeira reunião", href: "/reunioes?novo=1" },
+    ...(role === "owner" ? [{ done: (memberTotal.count ?? 0) > 1, text: "Convidar alguém da equipe", href: "/configuracoes/membros" }] : []),
+  ];
   const groupSize = (g: DayTask["group"]) => tasks.filter((t) => t.group === g).length;
 
   return (
@@ -93,8 +104,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         <div>
           <h1 className="page-title">{greeting}, {(profile.data?.full_name ?? email).split(" ")[0]}</h1>
           <p className="mt-1 text-base text-muted">
-            {count(groupSize("today"), "tarefa", "tarefas")} para hoje ·{" "}
-            {count(groupSize("overdue"), "atrasada", "atrasadas")} · {count(meetings.length, "reunião", "reuniões")}
+            {plural(groupSize("today"), "tarefa", "tarefas")} para hoje ·{" "}
+            {plural(groupSize("overdue"), "atrasada", "atrasadas")} · {plural(meetings.length, "reunião", "reuniões")}
           </p>
         </div>
         <p className="badge border border-border bg-surface !text-sm text-muted first-letter:uppercase">
@@ -102,6 +113,31 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
           {new Intl.DateTimeFormat("pt-BR", { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(now)}
         </p>
       </header>
+
+      {steps.some((s) => !s.done) && (
+        <section aria-labelledby="first-steps" className="card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="first-steps" className="font-title text-lg font-semibold">Primeiros passos</h2>
+            <p className="text-muted">{steps.filter((s) => s.done).length} de {steps.length}</p>
+          </div>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+            {steps.map((s) => (
+              <li key={s.text}>
+                <Link
+                  href={s.href}
+                  aria-label={s.done ? `${s.text} (feito)` : s.text}
+                  className={`flex h-full items-center gap-3 rounded-lg border p-3 transition-colors ${s.done ? "border-border text-subtle" : "border-primary/30 bg-primary-soft font-semibold hover:border-primary"}`}
+                >
+                  <span aria-hidden className={`flex size-6 shrink-0 items-center justify-center rounded-full border ${s.done ? "border-success bg-success text-white" : "border-primary/40"}`}>
+                    {s.done && <Check size={14} />}
+                  </span>
+                  <span className={s.done ? "line-through" : ""}>{s.text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {[...pending].slice(0, 3).map(([id, p]) => (
         <div key={id} className="flex flex-wrap items-center gap-3 rounded-xl border border-accent/30 bg-warning-soft p-4">
@@ -120,7 +156,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       ))}
       {pending.size > 3 && (
         <Link href="/reunioes" className="block text-primary hover:underline">
-          + {count(pending.size - 3, "reunião", "reuniões")} com pendências
+          + {plural(pending.size - 3, "reunião", "reuniões")} com pendências
         </Link>
       )}
 
@@ -140,7 +176,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                   <div className="min-w-0 flex-1">
                     <Link href={`/reunioes/${m.id}`} className="break-words font-semibold hover:underline">{m.title}</Link>
                     <p className="text-xs text-subtle">
-                      {(m.projects as unknown as { name: string }).name} · {count(m.meeting_participants.length, "pessoa", "pessoas")}
+                      {(m.projects as unknown as { name: string }).name} · {plural(m.meeting_participants.length, "pessoa", "pessoas")}
                     </p>
                     <span className={`badge ${tone}`}>{label}</span>
                   </div>
@@ -152,7 +188,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         )}
       />
       {tarefa && <Detail id={tarefa} />}
-      <Toaster />
       {tour && <Tour sampleHref={sample ? `/reunioes/${sample.id}` : null} />}
     </div>
   );

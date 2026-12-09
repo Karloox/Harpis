@@ -5,6 +5,7 @@ import { useRouter } from "@/components/ws-link";
 import { useState, useTransition } from "react";
 import { createMeeting } from "@/app/(app)/e/[codigo]/reunioes/actions";
 import { Modal } from "@/components/modal";
+import { toast } from "@/components/tasks/toast";
 import type { Member } from "./lib";
 
 /** T-14. The form state lives outside the Modal, so closing it by accident keeps what was typed. */
@@ -59,6 +60,7 @@ export function NewMeeting({ projects, members, userId, defaultStart, defaultPro
         else {
           close();
           router.refresh();
+          toast("Reunião criada.", undefined, { href: `/reunioes/${result.id}`, label: "Abrir ata" });
         }
       } catch {
         setError("Não foi possível criar a reunião. Verifique a conexão e tente de novo.");

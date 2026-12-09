@@ -1,4 +1,5 @@
 import Form from "next/form";
+import { LiveFilter } from "@/components/live-filter";
 import Link from "@/components/ws-link";
 import { DocumentList, type DocumentFilters } from "@/components/documents/document-list";
 import { asDoc, headingsOf } from "@/components/documents/format";
@@ -43,8 +44,8 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         <Link href="/documentos?novo=1" className="btn-primary">+ Novo documento</Link>
       </div>
 
-      {/* key: resets the fields when the URL changes */}
-      <Form action={formAction} key={JSON.stringify(filters)} className="grid grid-cols-2 items-end gap-2 md:flex md:flex-wrap">
+      {/* No key: remounting on every change would drop the cursor while typing. */}
+      <Form action={formAction} className="grid grid-cols-2 items-end gap-2 md:flex md:flex-wrap">
         <div className="col-span-2">
           <label className="label" htmlFor="f-q">Buscar por título</label>
           <input id="f-q" name="q" type="search" className="input" defaultValue={filters.q} />
@@ -53,7 +54,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         {select("modelo", "Modelo", [["", "Todos"], ...templates.data!.map((t): [string, string] => [t.id, t.name]), ["branco", "Em branco"]])}
         {select("status", "Status", [["", "Todos"], ["draft", "Rascunho"], ["published", "Publicado"]])}
         {select("ordem", "Ordenar por", [["", "Última atualização"], ["titulo", "Título"]])}
-        <button className="btn-secondary">Filtrar</button>
+        <LiveFilter />
       </Form>
 
       <DocumentList filters={filters} />
