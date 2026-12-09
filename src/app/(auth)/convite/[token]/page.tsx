@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { z } from "zod";
+import { inviteToken } from "@/lib/links";
 import { createClient } from "@/lib/supabase/server";
 import { acceptInvite, switchAccount } from "../../actions";
 import { configured } from "../../safe-next";
@@ -41,7 +41,7 @@ async function Content({ params }: Props) {
       </Link>
     </>
   );
-  if (!z.uuid().safeParse(token).success) return invalid;
+  if (inviteToken(token) !== token) return invalid;
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_invite", { p_token: token });

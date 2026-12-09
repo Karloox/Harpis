@@ -1,5 +1,5 @@
 import { CalendarClock, Diamond, FileText, Pencil } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ws-link";
 
 const ICONS = { meeting: CalendarClock, decision: Diamond, document: FileText, manual: Pencil };
 

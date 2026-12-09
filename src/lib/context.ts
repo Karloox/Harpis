@@ -1,15 +1,20 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { cookies, headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { wsPath } from "@/lib/links";
 import { createClient } from "@/lib/supabase/server";
 
 export type Workspace = {
   id: string;
+  code: string;
   name: string;
   logo_url: string | null;
   brand_color: string;
   timezone: string;
 };
+
+/** App path inside the company of the current address, for server redirects and forms. */
+export const wsHref = async (href: string) => wsPath((await headers()).get("x-ws"), href);
 
 /** Signed-in user and current workspace. Redirects when either is missing. */
 export const getContext = cache(async () => {
@@ -18,25 +23,27 @@ export const getContext = cache(async () => {
   if (!auth?.claims) redirect("/entrar");
   const userId = auth.claims.sub;
 
-  // ponytail: the `ws` cookie (set on accepting an invite) picks the workspace, else the first joined.
-  // Add a workspace switcher when people need to move between two.
   const { data: list, error } = await supabase
     .from("workspace_members")
-    .select("role, workspaces(id, name, logo_url, brand_color, timezone)")
+    .select("role, workspaces(id, code, name, logo_url, brand_color, timezone)")
     .eq("user_id", userId)
     .order("joined_at");
   if (error) throw new Error(error.message);
-  const preferred = (await cookies()).get("ws")?.value;
-  const data =
-    list.find((m) => (m.workspaces as unknown as Workspace).id === preferred) ?? list[0];
-  if (!data) redirect("/onboarding");
+  const of = (m: (typeof list)[number]) => m.workspaces as unknown as Workspace;
+  // proxy.ts sets x-ws from /e/<code>. Someone else's code looks exactly like one that does not exist.
+  const code = (await headers()).get("x-ws");
+  const preferred = code ?? (await cookies()).get("ws")?.value;
+  const data = list.find((m) => of(m).code === preferred) ?? (code ? null : list[0]);
+  if (!list.length) redirect("/onboarding");
+  if (!data) notFound();
 
   return {
     supabase,
     userId,
     email: auth.claims.email as string,
     role: data.role as "owner" | "member",
-    workspace: data.workspaces as unknown as Workspace,
+    workspace: of(data),
+    workspaces: list.map((m) => ({ code: of(m).code, name: of(m).name })),
   };
 });
 

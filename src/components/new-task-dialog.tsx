@@ -1,8 +1,9 @@
 "use client";
 
+import { stripWs } from "@/lib/links";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createTask } from "@/app/(app)/projetos/actions";
+import { createTask } from "@/app/(app)/e/[codigo]/projetos/actions";
 import { Modal } from "@/components/modal";
 import { createClient } from "@/lib/supabase/client";
 import { STATUS_LABEL, STATUSES, type Status } from "@/lib/tasks";
@@ -35,7 +36,7 @@ async function loadOptions() {
 }
 
 function Form({ onClose }: { onClose: () => void }) {
-  const pathname = usePathname();
+  const pathname = stripWs(usePathname());
   const [options, setOptions] = useState<Awaited<ReturnType<typeof loadOptions>>>();
   const [project, setProject] = useState("");
   const [title, setTitle] = useState("");

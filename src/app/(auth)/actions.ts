@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { verifyRecovery } from "./recovery";
+import { inviteToken, wsPath } from "@/lib/links";
 import { configured, safeNext } from "./safe-next";
 
 export type FormState = { error?: string; sent?: string; exists?: boolean };
@@ -121,14 +122,14 @@ export async function switchAccount(form: FormData) {
 }
 
 export async function acceptInvite(_: FormState, form: FormData): Promise<FormState> {
-  const token = z.uuid().safeParse(form.get("token"));
-  if (!token.success) return { error: "Convite inválido" };
+  const token = inviteToken(String(form.get("token") ?? ""));
+  if (!token) return { error: "Convite inválido" };
   if (!configured()) return { error: UNCONFIGURED };
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) redirect(`/entrar?next=/convite/${token.data}`);
-  const { data: workspaceId, error } = await supabase.rpc("accept_invite", { p_token: token.data });
+  if (!data?.claims) redirect(`/entrar?next=/convite/${token}`);
+  const { data: workspaceId, error } = await supabase.rpc("accept_invite", { p_token: token });
   if (error) return { error: error.message };
-  (await cookies()).set("ws", workspaceId as string, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 31_536_000 });
-  redirect("/inicio");
+  const joined = await supabase.from("workspaces").select("code").eq("id", workspaceId as string).single();
+  redirect(joined.data ? wsPath(joined.data.code, "/inicio") : "/inicio");
 }

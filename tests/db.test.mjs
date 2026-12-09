@@ -1,6 +1,7 @@
 // Migrações + RLS num Postgres em memória (PGlite), com o mínimo do Supabase simulado.
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
@@ -69,9 +70,13 @@ async function world(uid, name) {
   return w;
 }
 
-const invite = async (w, email, extra = "") =>
-  one(w.uid, `insert into invites (workspace_id, email, invited_by${extra && ", " + extra.split("=")[0]})
-              values ($1, $2, $3${extra && ", " + extra.split("=")[1]}) returning id, token`, [w.ws, email, w.uid]);
+const sha = (token) => createHash("sha256").update(token).digest("hex");
+const invite = async (w, email, extra = "", by = w.uid) => {
+  const token = randomBytes(32).toString("base64url");
+  const row = await one(w.uid, `insert into invites (workspace_id, email, invited_by, token_hash${extra && ", " + extra.split("=")[0]})
+              values ($1, $2, $3, $4${extra && ", " + extra.split("=")[1]}) returning id`, [w.ws, email, by, sha(token)]);
+  return { ...row, token };
+};
 
 let ana, bia, A, B;
 before(async () => {
@@ -105,7 +110,7 @@ test("anon não acessa tabelas nem funções, só get_invite", async () => {
   await denied(as(null, "select 1 from workspaces"), /permission denied/);
   await denied(as(null, "select 1 from templates"), /permission denied/);
   for (const call of [
-    "create_workspace('Xis')", "accept_invite(gen_random_uuid())", "publish_document(gen_random_uuid())",
+    "create_workspace('Xis')", "accept_invite('x')", "publish_document(gen_random_uuid())",
     "create_task_from_next_step(gen_random_uuid())", "create_tasks_from_meeting(gen_random_uuid())",
     "is_member(gen_random_uuid())", "is_owner(gen_random_uuid())",
   ]) await denied(as(null, `select ${call}`), /permission denied for function/);
@@ -194,7 +199,7 @@ test("get_invite: só o necessário para T-05, também para anon", async () => {
   assert.deepEqual(await get("00000000-0000-0000-0000-000000000000"), []);
 
   // invited_by forjado não revela o nome de quem não é do workspace
-  const forged = await one(ana, "insert into invites (workspace_id, email, invited_by) values ($1, 'z@z.com', $2) returning token", [A.ws, bia]);
+  const forged = await invite(A, "z@z.com", "", bia);
   assert.equal((await get(forged.token))[0].inviter_name, null);
 });
 
@@ -272,4 +277,20 @@ test("histórico não aceita autor em nome de outra pessoa", async () => {
 test("logo do workspace só aceita PNG embutido", async () => {
   await assert.rejects(as(ana, "update workspaces set logo_url = 'https://evil.example/x.png' where id = $1", [A.ws]), /logo_url_png/);
   await as(ana, "update workspaces set logo_url = 'data:image/png;base64,AAAA' where id = $1", [A.ws]);
+});
+
+test("convite: o banco guarda só o hash", async () => {
+  const { id, token } = await invite(A, "h@h.com");
+  const row = await one(ana, "select * from invites where id = $1", [id]);
+  assert.equal(row.token, undefined);
+  assert.equal(row.token_hash, sha(token));
+  assert.deepEqual(await as(null, "select * from get_invite($1)", [row.token_hash]), []); // o hash não serve como link
+});
+
+test("código da empresa: aleatório, único e imutável", async () => {
+  const code = async (uid, ws) => (await one(uid, "select code from workspaces where id = $1", [ws])).code;
+  const [a, b] = [await code(ana, A.ws), await code(bia, B.ws)];
+  assert.match(a, /^[0-9a-f]{20}$/);
+  assert.notEqual(a, b);
+  await assert.rejects(as(ana, "update workspaces set code = 'meu-codigo' where id = $1", [A.ws]), /não pode ser alterado/);
 });

@@ -5,7 +5,7 @@ Situação em 07/12/2026, commit `55dd95f`.
 ## Onde estamos
 
 - As telas T-01 a T-27 estão escritas, com o visual novo.
-- O código do servidor (Server Actions) e as 4 migrações do banco já existem.
+- O código do servidor (Server Actions) e as 5 migrações do banco já existem.
 - Lint, tipos, 34 testes e build passam. O banco foi testado só em memória (PGlite).
 - **Nada rodou contra um Supabase real.** As telas internas só foram vistas com dados falsos.
 
@@ -16,7 +16,7 @@ Por isso, o backend de amanhã é menos "escrever do zero" e mais **ligar, testa
 Você faz, no painel do Supabase:
 
 - [ ] Criar o projeto na região São Paulo.
-- [ ] No SQL Editor, rodar os 4 arquivos de `supabase/migrations/`, na ordem do nome.
+- [ ] No SQL Editor, rodar os 5 arquivos de `supabase/migrations/`, na ordem do nome.
 - [ ] Em Authentication, manter **Confirm email** ligado e ligar **Secure password change**.
 - [ ] Adicionar `http://localhost:3000/auth/callback**` às URLs de redirecionamento.
 - [ ] Ativar o login com Google (precisa de credenciais no Google Cloud). Pode ficar para depois.
@@ -53,7 +53,6 @@ Estas regras são conferidas só pelo app. Um membro que chame a API do Supabase
 - [ ] Enviar o convite por e-mail. Hoje o Dono copia o link.
 - [ ] Configurar um serviço de e-mail próprio no Supabase. O padrão tem limite baixo de envios.
 - [ ] Guardar logos, fotos e imagens de documentos no Storage. Hoje ficam dentro do banco, e cada documento aceita cerca de 850 KB de imagens.
-- [ ] Trocar de workspace, para quem participa de mais de um.
 
 ### Limitações conhecidas
 

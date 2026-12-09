@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/ws-link";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/modal";
 import { createClient } from "@/lib/supabase/client";

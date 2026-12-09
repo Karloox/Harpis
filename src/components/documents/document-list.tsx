@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ws-link";
 import { getContext, getMembers } from "@/lib/context";
 import { relativeDay, today } from "@/lib/dates";
 import { versionLabel } from "./format";

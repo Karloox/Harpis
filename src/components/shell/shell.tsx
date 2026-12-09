@@ -1,10 +1,11 @@
 "use client";
 
+import { codeOf, stripWs } from "@/lib/links";
 import {
   CalendarClock, FileText, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen,
   Plus, Search as SearchIcon, Settings, Sun,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ws-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
@@ -23,11 +24,12 @@ const NAV = [
 
 type Props = {
   workspace: { id: string; name: string };
+  workspaces: { code: string; name: string }[];
   user: { name: string; avatarUrl: string | null };
   projects: { id: string; name: string }[];
 };
 
-export function Shell({ workspace, user, projects, startCollapsed, children }: Props & {
+export function Shell({ workspace, workspaces, user, projects, startCollapsed, children }: Props & {
   startCollapsed: boolean;
   children: React.ReactNode;
 }) {
@@ -62,7 +64,7 @@ export function Shell({ workspace, user, projects, startCollapsed, children }: P
   return (
     <div className="flex min-h-dvh">
       <aside className={`sticky top-0 hidden h-dvh w-16 shrink-0 flex-col bg-night text-night-text on-night md:flex print:hidden ${collapsed ? "" : "lg:w-60"}`}>
-        <Sidebar workspace={workspace} user={user} projects={projects} labels={collapsed ? "sr-only" : "sr-only lg:not-sr-only"} />
+        <Sidebar workspace={workspace} workspaces={workspaces} user={user} projects={projects} labels={collapsed ? "sr-only" : "sr-only lg:not-sr-only"} />
         <button type="button" onClick={toggle} className="btn m-3 !hidden hover:bg-white/10 hover:text-white lg:!inline-flex"
           aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"}>
           {collapsed ? <PanelLeftOpen size={16} aria-hidden /> : <PanelLeftClose size={16} aria-hidden />}
@@ -72,7 +74,7 @@ export function Shell({ workspace, user, projects, startCollapsed, children }: P
       <dialog ref={mobile} aria-label="Menu" className="m-0 h-dvh max-h-dvh w-64 bg-night text-night-text on-night shadow-float backdrop:bg-night/50"
         onClick={(e) => { if (e.target === mobile.current || (e.target as HTMLElement).closest("a")) mobile.current?.close(); }}>
         <div className="flex h-full flex-col">
-          <Sidebar workspace={workspace} user={user} projects={projects} labels="" />
+          <Sidebar workspace={workspace} workspaces={workspaces} user={user} projects={projects} labels="" />
           <button type="button" className="btn m-3 hover:bg-white/10" onClick={() => mobile.current?.close()}>Fechar menu</button>
         </div>
       </dialog>
@@ -110,8 +112,10 @@ export function Shell({ workspace, user, projects, startCollapsed, children }: P
   );
 }
 
-function Sidebar({ workspace, user, projects, labels }: Props & { labels: string }) {
-  const path = usePathname();
+function Sidebar({ workspace, workspaces, user, projects, labels }: Props & { labels: string }) {
+  const full = usePathname();
+  const current = codeOf(full);
+  const path = stripWs(full);
   const link = (href: string) => {
     const active = path === href || path.startsWith(href + "/");
     return {
@@ -142,6 +146,18 @@ function Sidebar({ workspace, user, projects, labels }: Props & { labels: string
             <Link key={p.id} {...link(`/projetos/${p.id}`)} title={p.name}>
               <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-md bg-white/10 text-xs font-semibold">{p.name[0].toUpperCase()}</span>
               <span className={`truncate ${labels}`}>{p.name}</span>
+            </Link>
+          ))}
+        </>
+      )}
+      {workspaces.length > 1 && (
+        <>
+          <h2 className={`mt-6 mb-1 px-3 font-sans text-xs font-medium text-night-text/80 ${labels}`}>Suas empresas</h2>
+          {workspaces.map((w) => (
+            <Link key={w.code} href={`/e/${w.code}/inicio`} title={w.name} aria-current={w.code === current ? "true" : undefined}
+              className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-white/8 hover:text-white aria-current:font-semibold aria-current:text-white">
+              <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold">{w.name[0].toUpperCase()}</span>
+              <span className={`truncate ${labels}`}>{w.name}</span>
             </Link>
           ))}
         </>
@@ -196,7 +212,7 @@ const NAMED: Record<string, [table: string, column: string]> = {
 };
 
 function Breadcrumb({ projects }: { projects: Props["projects"] }) {
-  const parts = usePathname().split("/").filter(Boolean);
+  const parts = stripWs(usePathname()).split("/").filter(Boolean);
   const [names, setNames] = useState<Record<string, string>>({});
   const at = parts.findIndex((p, i) => i > 0 && !LABELS[p] && NAMED[parts[i - 1]]);
   const id = at > 0 ? parts[at] : null;

@@ -1,12 +1,14 @@
 "use client";
 
+import { codeOf, wsPath } from "@/lib/links";
 import { Check, Ellipsis, RotateCcw, TriangleAlert, X } from "lucide-react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "@/components/ws-link";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/components/ws-link";
 import { useEffect, useRef, useState } from "react";
 import {
   addChecklistItem, addComment, deleteTask, duplicateTask, restoreTask, setChecklistItem, updateTask, type Result,
-} from "@/app/(app)/projetos/actions";
+} from "@/app/(app)/e/[codigo]/projetos/actions";
 import { OriginChip } from "@/components/origin-chip";
 import { dueState, today } from "@/lib/dates";
 import { ddmm, describeEvent, STATUS_LABEL, STATUSES, type Status, type Task, type TaskEvent } from "@/lib/tasks";
@@ -71,7 +73,7 @@ export function TaskPanel({ task, origin, project, members, day, timeZone, readO
   const doneItems = task.checklist.filter((i) => i.done).length;
 
   async function copyLink() {
-    const url = `${location.origin}/projetos/${project.id}/quadro?tarefa=${task.id}`;
+    const url = location.origin + wsPath(codeOf(location.pathname), `/projetos/${project.id}/quadro?tarefa=${task.id}`);
     try {
       await navigator.clipboard.writeText(url);
       setState({ note: "Link copiado" });

@@ -1,9 +1,9 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/ws-link";
 import { useState, useTransition } from "react";
-import { createMeeting } from "@/app/(app)/reunioes/actions";
+import { createMeeting } from "@/app/(app)/e/[codigo]/reunioes/actions";
 import { Modal } from "@/components/modal";
 import type { Member } from "./lib";
 

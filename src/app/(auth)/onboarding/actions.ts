@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { today } from "@/lib/dates";
+import { inviteHash, newInviteToken } from "@/lib/invite-token";
+import { wsPath } from "@/lib/links";
 import { createClient } from "@/lib/supabase/server";
 import { configured } from "../safe-next";
 
@@ -53,11 +55,13 @@ export async function createOnboarding(input: z.input<typeof schema>): Promise<{
   const created = await supabase.rpc("create_workspace", { p_name: workspace, p_timezone: timezone });
   if (created.error) return { error: created.error.message };
   const workspaceId = created.data as string;
+  const company = await supabase.from("workspaces").select("code").eq("id", workspaceId).single();
+  const home = company.data ? wsPath(company.data.code, "/inicio") : "/inicio";
 
   // Metrics only (T-04); a failure here must not stop the onboarding.
   if (role) await supabase.from("profiles").update({ onboarding_role: role }).eq("id", userId);
 
-  if (!extra) redirect("/inicio");
+  if (!extra) redirect(home);
 
   const failed = (message: string) => ({ error: `O workspace foi criado, mas houve um erro: ${message}`, created: true });
 
@@ -100,15 +104,15 @@ export async function createOnboarding(input: z.input<typeof schema>): Promise<{
     if (error) return failed(error.message);
   }
 
-  // No e-mail service: the invites are created and the owner copies each link in Configurações.
+  // No e-mail service: the invites are created and the owner generates each link in Configurações.
   const own = String(auth.claims.email ?? "").toLowerCase();
   const emails = [...new Set(extra.emails.map((e) => e.toLowerCase()))].filter((e) => e !== own);
   if (emails.length) {
     const { error } = await supabase
       .from("invites")
-      .insert(emails.map((email) => ({ workspace_id: workspaceId, email, invited_by: userId })));
+      .insert(emails.map((email) => ({ workspace_id: workspaceId, email, invited_by: userId, token_hash: inviteHash(newInviteToken()) })));
     if (error) return failed(error.message);
   }
 
-  redirect("/inicio?tour=1");
+  redirect(`${home}?tour=1`);
 }

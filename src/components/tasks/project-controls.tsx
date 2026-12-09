@@ -1,10 +1,12 @@
 "use client";
 
+import { stripWs } from "@/lib/links";
 import { Ellipsis, Plus } from "lucide-react";
-import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Link from "@/components/ws-link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter } from "@/components/ws-link";
 import { useState, useTransition } from "react";
-import { saveProject, setArchived, setProjectDeleted } from "@/app/(app)/projetos/actions";
+import { saveProject, setArchived, setProjectDeleted } from "@/app/(app)/e/[codigo]/projetos/actions";
 import { Modal } from "@/components/modal";
 import { toast } from "./toast";
 
@@ -53,7 +55,7 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: () => voi
 /** Button plus modal; `/projetos?novo=1` opens it too. */
 export function NewProject() {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = stripWs(usePathname());
   const fromUrl = useSearchParams().get("novo") === "1";
   const [open, setOpen] = useState(false);
   const close = () => {
@@ -74,7 +76,7 @@ export function NewProject() {
 
 export function ProjectMenu({ project, isOwner }: { project: Project; isOwner: boolean }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = stripWs(usePathname());
   const [editing, setEditing] = useState(false);
   const archived = !!project.archived_at;
   if (!isOwner && archived) return null;
@@ -139,7 +141,7 @@ export function Reactivate({ projectId }: { projectId: string }) {
 
 /** Meetings and documents live in their own screens, filtered by project. */
 export function ProjectTabs({ projectId }: { projectId: string }) {
-  const pathname = usePathname();
+  const pathname = stripWs(usePathname());
   const tabs = [
     ["Visão geral", `/projetos/${projectId}`],
     ["Quadro", `/projetos/${projectId}/quadro`],

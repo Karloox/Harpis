@@ -1,4 +1,4 @@
-import { saveMinutes } from "@/app/(app)/reunioes/actions";
+import { saveMinutes } from "@/app/(app)/e/[codigo]/reunioes/actions";
 import { opKey, problem, type Op } from "./lib";
 
 export type SaveState = { saving: boolean; unsaved: number; errors: Record<string, string>; savedAt: Date | null };

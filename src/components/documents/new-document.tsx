@@ -1,10 +1,11 @@
 "use client";
 
+import { stripWs } from "@/lib/links";
 import { FileText, Plus } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/ws-link";
+import { useRouter } from "@/components/ws-link";
 import { startTransition, useActionState, useLayoutEffect, useRef } from "react";
-import { createDocument } from "@/app/(app)/documentos/actions";
+import { createDocument } from "@/app/(app)/e/[codigo]/documentos/actions";
 import { Modal } from "@/components/modal";
 
 type Props = {
@@ -19,7 +20,7 @@ export function NewDocument({ open, projectId, projects, templates }: Props) {
   const router = useRouter();
   const [state, action, pending] = useActionState(createDocument, null);
   // Also runs for the dialog closed below, when we are already on the new document.
-  const close = () => { if (window.location.pathname === "/documentos") router.replace("/documentos"); };
+  const close = () => { if (stripWs(window.location.pathname) === "/documentos") router.replace("/documentos"); };
   // Next keeps a left page alive but hidden; an open modal there would block the next one.
   const form = useRef<HTMLFormElement>(null);
   useLayoutEffect(() => () => form.current?.closest("dialog")?.close(), []);

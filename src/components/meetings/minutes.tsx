@@ -1,10 +1,10 @@
 "use client";
 
 import { Check, Diamond, FileDown, ListPlus, Plus, Trash2, TriangleAlert } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/ws-link";
+import { useRouter } from "@/components/ws-link";
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
-import { changeStatus, createTasks, deleteMeeting, removeItem, setParticipant } from "@/app/(app)/reunioes/actions";
+import { changeStatus, createTasks, deleteMeeting, removeItem, setParticipant } from "@/app/(app)/e/[codigo]/reunioes/actions";
 import { Modal } from "@/components/modal";
 import { createClient } from "@/lib/supabase/client";
 import { createAutosave } from "./autosave";

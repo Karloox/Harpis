@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { configured } from "../safe-next";
-import { Wizard } from "./wizard";
+import { Start } from "./wizard";
 
-export const metadata: Metadata = { title: "Criar workspace" };
+export const metadata: Metadata = { title: "Começar" };
 
 export default function Page() {
   return (
@@ -28,5 +28,5 @@ async function Content() {
     if (error) throw new Error(error.message);
     if (data.length) redirect("/inicio");
   }
-  return <Wizard />;
+  return <Start />;
 }

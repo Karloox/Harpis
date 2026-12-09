@@ -1,15 +1,16 @@
 "use client";
 
+import { codeOf, wsPath } from "@/lib/links";
 import { addColumnAfter, addRowAfter, deleteColumn, deleteRow, deleteTable } from "@tiptap/pm/tables";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { Bold, Check, Italic, Link2, List, MoreHorizontal, Plus, X } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/ws-link";
+import { useRouter } from "@/components/ws-link";
 import { useEffect, useRef, useState } from "react";
 import {
   createTaskFromDocument, deleteDocument, duplicateDocument, moveDocument, publishDocument, saveDocument, type Meta,
-} from "@/app/(app)/documentos/actions";
+} from "@/app/(app)/e/[codigo]/documentos/actions";
 import { Modal } from "@/components/modal";
 import { createAutosave, type SaveState } from "./autosave";
 import styles from "./documents.module.css";
@@ -54,7 +55,7 @@ function markers(tasks: DocTask[]) {
         found.push(Decoration.widget(pos + node.nodeSize - 1, () => {
           const a = document.createElement("a");
           a.className = "task-marker";
-          a.href = `/projetos/${task.project_id}/quadro?tarefa=${task.id}`;
+          a.href = wsPath(codeOf(location.pathname), `/projetos/${task.project_id}/quadro?tarefa=${task.id}`);
           a.contentEditable = "false";
           a.textContent = "✓";
           a.title = `Tarefa: ${task.title} · ${TASK_STATUS[task.status] ?? task.status}`;

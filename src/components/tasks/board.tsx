@@ -7,9 +7,10 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Check, Plus, TriangleAlert } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/components/ws-link";
 import { useEffect, useId, useState } from "react";
-import { createTask, moveTask } from "@/app/(app)/projetos/actions";
+import { createTask, moveTask } from "@/app/(app)/e/[codigo]/projetos/actions";
 import { OriginChip } from "@/components/origin-chip";
 import { dueState, relativeDay, today } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";

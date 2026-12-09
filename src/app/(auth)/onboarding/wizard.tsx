@@ -2,13 +2,71 @@
 
 import { Plus, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { inviteToken } from "@/lib/links";
 import { createOnboarding } from "./actions";
 
 const ROLES = ["Gestão", "Desenvolvimento", "Design", "Outro"] as const;
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-export function Wizard() {
+/** First screen of a new account: open a company or join one with a personal invite. */
+export function Start() {
+  const [mode, setMode] = useState<"create" | "join">();
+  if (mode === "create") return <Wizard onBack={() => setMode(undefined)} />;
+  if (mode === "join") return <Join onBack={() => setMode(undefined)} />;
+  return (
+    <div className="space-y-3">
+      <h1 className="text-xl font-semibold">Como você quer começar?</h1>
+      <button type="button" className="btn-primary w-full" onClick={() => setMode("create")}>
+        Criar empresa
+      </button>
+      <button type="button" className="btn-secondary w-full" onClick={() => setMode("join")}>
+        Entrar em uma empresa
+      </button>
+    </div>
+  );
+}
+
+function Join({ onBack }: { onBack: () => void }) {
+  const router = useRouter();
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const token = inviteToken(link);
+        if (!token) return setError("Esse não parece um link de convite. Cole o link inteiro.");
+        router.push(`/convite/${token}`);
+      }}
+      className="space-y-4"
+    >
+      <div>
+        <label htmlFor="link" className="mb-2 block text-xl font-semibold">
+          Cole o link do convite
+        </label>
+        <input id="link" className="input" value={link} onChange={(e) => setLink(e.target.value)} required autoComplete="off" autoFocus />
+        <p className="mt-2 text-xs text-muted">
+          O convite é pessoal. Quem administra a empresa gera o link para o seu e-mail.
+        </p>
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-between gap-2">
+        <button type="button" className="btn-ghost" onClick={onBack}>
+          Voltar
+        </button>
+        <button className="btn-primary">Continuar</button>
+      </div>
+    </form>
+  );
+}
+
+function Wizard({ onBack }: { onBack: () => void }) {
   const [step, setStep] = useState(1);
   const [workspace, setWorkspace] = useState("");
   const [role, setRole] = useState<(typeof ROLES)[number] | null>(null);
@@ -84,6 +142,9 @@ export function Wizard() {
             </div>
           </fieldset>
           <button className="btn-primary w-full">Continuar</button>
+          <button type="button" className="btn-ghost w-full" onClick={onBack}>
+            Voltar
+          </button>
         </>
       ) : (
         <>
@@ -145,7 +206,7 @@ export function Wizard() {
               ))}
             </ul>
             <p className="text-xs text-muted">
-              O Harpis ainda não envia e-mails: copie o link de cada convite em Configurações, na aba Membros.
+              O Harpis ainda não envia e-mails: gere o link de cada convite em Configurações, na aba Membros.
             </p>
           </div>
           <div className="flex flex-wrap justify-between gap-2">
