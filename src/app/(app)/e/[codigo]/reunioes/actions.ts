@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { problem, zonedToUtc, type Op } from "@/components/meetings/lib";
 import { getContext } from "@/lib/context";
+import { inviteHash, newInviteToken } from "@/lib/invite-token";
 
 type Result = { error?: string };
 
@@ -240,4 +241,48 @@ export async function deleteMeeting(meetingId: string): Promise<Result> {
     .eq("id", meetingId);
   revalidatePath("/e/[codigo]/reunioes", "page");
   return { error: error?.message };
+}
+
+/* ---------- link de leitura da ata (migração 007) ---------- */
+
+export type Share = { id: string; created_at: string; expires_at: string };
+
+/** Só o autor da reunião ou o Dono; a ata precisa estar concluída. O código só existe nesta resposta. */
+export async function shareMinutes(meetingId: string, days: 7 | 30 | 90): Promise<Result & { token?: string }> {
+  const g = await guard(meetingId);
+  if (!g.ctx) return { error: g.error };
+  if (g.meeting.status !== "done") return { error: "A ata precisa estar concluída para compartilhar." };
+  if (g.ctx.role !== "owner" && g.meeting.created_by !== g.ctx.userId) {
+    return { error: "Só o autor da reunião ou o Dono pode compartilhar." };
+  }
+  const token = newInviteToken();
+  const { error } = await g.ctx.supabase.from("meeting_shares").insert({
+    workspace_id: g.ctx.workspace.id,
+    meeting_id: meetingId,
+    token_hash: inviteHash(token),
+    expires_at: new Date(Date.now() + z.union([z.literal(7), z.literal(30), z.literal(90)]).parse(days) * 86_400_000).toISOString(),
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/e/[codigo]/reunioes", "page");
+  return { token };
+}
+
+export async function revokeShare(shareId: string): Promise<Result> {
+  const { supabase } = await getContext();
+  const { data, error } = await supabase.from("meeting_shares")
+    .update({ revoked_at: new Date().toISOString() }).eq("id", id.parse(shareId)).is("revoked_at", null).select("id");
+  if (error) return { error: error.message };
+  if (!data.length) return { error: "Só o autor da reunião ou o Dono pode revogar." };
+  revalidatePath("/e/[codigo]/reunioes", "page");
+  return {};
+}
+
+/** Links ainda válidos desta reunião. */
+export async function listShares(meetingId: string): Promise<Share[]> {
+  const { supabase } = await getContext();
+  const { data, error } = await supabase.from("meeting_shares").select("id, created_at, expires_at")
+    .eq("meeting_id", id.parse(meetingId)).is("revoked_at", null).gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
 }
