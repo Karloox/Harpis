@@ -14,6 +14,7 @@ import {
   type AgendaItem, type Decision, type Member, type Op, type Status, type Step,
 } from "./lib";
 import { PrintView } from "./print-view";
+import { ShareDialog } from "./share-dialog";
 
 type Meeting = { title: string; status: Status; agenda: AgendaItem[] };
 
@@ -656,6 +657,7 @@ export function Minutes(props: {
             <button type="button" className="btn-secondary" onClick={() => window.print()}>
               <FileDown size={16} aria-hidden /> Exportar ata em PDF
             </button>
+            {done && <ShareDialog meetingId={meetingId} canShare={props.canReopen} />}
             {!archived && (
               <button type="button" className="btn-ghost text-danger" disabled={busy} onClick={trash}>Excluir reunião</button>
             )}
