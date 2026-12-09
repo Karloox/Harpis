@@ -98,6 +98,7 @@ export default async function MeetingsPage({ searchParams }: {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="page-title">Reuniões</h1>
+        <div className="flex flex-wrap items-end gap-2">
         <form action={formAction} className="flex flex-wrap items-end gap-2">
           <label>
             <span className="label">Projeto</span>
@@ -114,8 +115,9 @@ export default async function MeetingsPage({ searchParams }: {
             </select>
           </label>
           <button type="submit" className="btn-secondary">Filtrar</button>
-          {!empty && newMeeting}
         </form>
+        {!empty && newMeeting}
+        </div>
       </div>
 
       {empty ? (
