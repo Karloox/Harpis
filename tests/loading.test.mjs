@@ -6,10 +6,10 @@ import { test } from "node:test";
 // Moving between sibling screens only shows a placeholder declared next to the destination page:
 // a loading.tsx higher up is already on screen. Without it Next reports a blocked navigation.
 test("toda tela do app tem o próprio loading.tsx", () => {
-  const root = join("src", "app", "(app)");
-  const missing = readdirSync(root, { recursive: true })
-    .filter((file) => file.endsWith("page.tsx"))
-    .map((file) => dirname(join(root, file)))
-    .filter((folder) => !existsSync(join(folder, "loading.tsx")));
+  const missing = [join("src", "app", "(app)"), join("src", "app", "p")].flatMap((root) =>
+    readdirSync(root, { recursive: true })
+      .filter((file) => file.endsWith("page.tsx"))
+      .map((file) => dirname(join(root, file)))
+      .filter((folder) => !existsSync(join(folder, "loading.tsx"))));
   assert.deepEqual(missing, []);
 });
