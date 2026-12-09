@@ -1,6 +1,7 @@
-import { CalendarClock, Diamond, SquareCheck } from "lucide-react";
+import { CalendarClock, ChevronDown, Diamond, FileText, KanbanSquare, NotebookPen, PhoneCall, SquareCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BoardMock, DocumentMock, MinutesMock, MyDayMock, NextStepsMock } from "@/components/landing-mocks";
 import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = {
@@ -16,47 +17,55 @@ const TRAIL = [
 ];
 
 const SCATTERED = [
-  ["A chamada acabou", "e ninguém anotou quem ficou de fazer o quê."],
-  ["As notas estão divididas", "entre dois ou três aplicativos, cada um do seu jeito."],
-  ["Cada documento sai diferente", "como se viesse de uma empresa diferente."],
-  ["O quadro ficou parado", "porque atualizar dá trabalho e não devolve nada."],
+  { Icon: PhoneCall, start: "A chamada acabou", end: "e ninguém anotou quem ficou de fazer o quê." },
+  { Icon: NotebookPen, start: "As notas estão divididas", end: "entre dois ou três aplicativos, cada um do seu jeito." },
+  { Icon: FileText, start: "Cada documento sai diferente", end: "como se viesse de uma empresa diferente." },
+  { Icon: KanbanSquare, start: "O quadro ficou parado", end: "porque atualizar dá trabalho e não devolve nada." },
 ];
 
 const STEPS = [
   {
     title: "Faça a reunião com a ata aberta",
-    text: "Pauta, decisões e próximos passos ficam em três blocos fixos. Toda ata tem a mesma cara.",
-    sample: ["Decisão", "Coleta offline vem antes do mapa"],
+    text: "Pauta, decisões e próximos passos ficam em três blocos fixos. Toda ata tem a mesma cara, e quem faltou entende em um minuto.",
+    Mock: MinutesMock,
   },
   {
     title: "Transforme o combinado em tarefa",
-    text: "Cada próximo passo vira tarefa com um clique, já com responsável e prazo. Dá para criar todas de uma vez.",
-    sample: ["Próximo passo", "Ajustar o formulário, Ana, sexta"],
+    text: "Cada próximo passo vira tarefa com um clique, já com responsável e prazo. No fim da reunião, dá para criar todas de uma vez.",
+    Mock: NextStepsMock,
   },
   {
     title: "Acompanhe sem perguntar no grupo",
-    text: "A tarefa aparece no quadro do projeto e no dia de quem vai fazer, com o link para a reunião de origem.",
-    sample: ["A fazer", "Ajustar o formulário offline"],
+    text: "A tarefa aparece no quadro do projeto e no dia de quem vai fazer, com o caminho de volta para a reunião de origem.",
+    Mock: BoardMock,
   },
 ];
 
-const ALSO = [
-  ["Meu dia", "Cada pessoa abre e vê o que está atrasado, o que vence e as reuniões que vêm."],
-  ["Documentos com a sua marca", "Modelos prontos, versões publicadas e PDF com o logo e a cor da empresa."],
-  ["Uma área por empresa", "Cada empresa tem seu endereço, e os dados de uma não aparecem para outra."],
-  ["Dono e Membro", "Só o Dono convida, arquiva e apaga de vez. O convite é pessoal e vale uma vez."],
+const FAQ = [
+  ["Preciso instalar alguma coisa?", "Não. O Harpis funciona no navegador."],
+  ["Como minha equipe entra?", "O Dono convida cada pessoa pelo e-mail e envia o link. O convite é pessoal, vale uma vez e expira em 7 dias."],
+  ["Outra empresa consegue ver os meus dados?", "Não. Cada empresa tem a sua área, e o banco de dados só mostra o conteúdo para quem é membro dela."],
+  ["Posso participar de mais de uma empresa?", "Sim. Você usa a mesma conta e troca de empresa pelo menu."],
+  ["Apaguei algo sem querer. E agora?", "Projetos, reuniões, tarefas e documentos excluídos ficam na lixeira por 30 dias. Quem excluiu ou o Dono pode restaurar."],
 ];
 
+const h2 = "text-3xl leading-tight font-semibold tracking-[-0.02em] sm:text-4xl";
+const wrap = "mx-auto max-w-6xl px-4 sm:px-8";
 const cta = "btn h-12 bg-accent px-6 text-base text-night hover:bg-[#e8a547]";
 
 export default function Landing() {
   return (
     <div className="bg-surface text-base leading-7">
-      <div className="on-night bg-night text-night-text">
-        <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-8">
-          <p className="flex items-center gap-2 font-title text-xl font-semibold text-white">
+      <header className="on-night sticky top-0 z-10 border-b border-white/10 bg-night text-night-text">
+        <div className={`${wrap} flex h-16 items-center justify-between gap-4`}>
+          <a href="#inicio" className="flex items-center gap-2 font-title text-xl font-semibold text-white">
             <Logo size={32} /> Harpis
-          </p>
+          </a>
+          <nav aria-label="Seções" className="hidden gap-6 text-sm md:flex">
+            <a href="#como-funciona" className="hover:text-white">Como funciona</a>
+            <a href="#recursos" className="hover:text-white">Recursos</a>
+            <a href="#perguntas" className="hover:text-white">Perguntas</a>
+          </nav>
           <nav aria-label="Acesso" className="flex items-center gap-1 text-sm sm:gap-3">
             <Link href="/entrar" className="btn text-white hover:bg-white/10">
               Entrar
@@ -65,8 +74,10 @@ export default function Landing() {
               Criar conta
             </Link>
           </nav>
-        </header>
+        </div>
+      </header>
 
+      <div id="inicio" className="on-night bg-night text-night-text">
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-20 sm:px-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pt-20 lg:pb-28">
           <div>
             <h1 className="text-5xl leading-[1.05] font-semibold tracking-[-0.03em] text-white sm:text-6xl lg:text-7xl">
@@ -113,65 +124,98 @@ export default function Landing() {
       </div>
 
       <main>
-        <section className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-          <div>
-            <h2 className="text-3xl leading-tight font-semibold tracking-[-0.02em] sm:text-4xl">
-              O combinado se perde no caminho
-            </h2>
-            <p className="mt-4 max-w-md text-muted">
-              A conversa fica num lugar, as notas em outro, as tarefas em um terceiro. Nenhum deles sabe da ligação.
-            </p>
-          </div>
-          <ul className="divide-y divide-border border-y border-border">
-            {SCATTERED.map(([start, end]) => (
-              <li key={start} className="py-5 text-lg text-muted">
-                <strong className="font-semibold text-text">{start}</strong> {end}
+        <section className={`${wrap} py-24`}>
+          <h2 className={h2}>O combinado se perde no caminho</h2>
+          <p className="mt-4 max-w-xl text-lg text-muted">
+            A conversa fica num lugar, as notas em outro, as tarefas em um terceiro. Nenhum deles sabe da ligação.
+          </p>
+          <ul className="mt-12 grid gap-x-12 gap-y-8 sm:grid-cols-2">
+            {SCATTERED.map(({ Icon, start, end }) => (
+              <li key={start} className="flex items-start gap-4 border-t border-border pt-6 text-lg text-muted">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
+                  <Icon size={20} strokeWidth={1.75} aria-hidden />
+                </span>
+                <p>
+                  <strong className="font-semibold text-text">{start}</strong> {end}
+                </p>
               </li>
             ))}
           </ul>
         </section>
 
-        <section id="como-funciona" className="bg-background py-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-8">
-            <h2 className="text-3xl leading-tight font-semibold tracking-[-0.02em] sm:text-4xl">
-              Da reunião à tarefa, sem copiar e colar
-            </h2>
-            <ol className="mt-12 grid gap-10 lg:grid-cols-3 lg:gap-8">
-              {STEPS.map(({ title, text, sample: [label, value] }, i) => (
-                <li key={title} className="flex flex-col border-t-2 border-primary pt-5">
-                  <p className="font-title text-2xl font-semibold text-primary">{i + 1}</p>
-                  <h3 className="mt-2 text-xl font-semibold">{title}</h3>
-                  <p className="mt-2 mb-6 text-muted">{text}</p>
-                  <div className="card mt-auto p-4 text-sm leading-6">
-                    <p className="text-subtle">{label}</p>
-                    <p className="font-medium">{value}</p>
+        <section id="como-funciona" className="scroll-mt-16 bg-background py-24">
+          <div className={wrap}>
+            <h2 className={h2}>Da reunião à tarefa, sem copiar e colar</h2>
+            <ol className="mt-16 space-y-20">
+              {STEPS.map(({ title, text, Mock }, i) => (
+                <li key={title} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-20">
+                  <div className={i % 2 ? "lg:order-2" : ""}>
+                    <p className="flex size-10 items-center justify-center rounded-full bg-primary font-title text-lg font-semibold text-white">
+                      {i + 1}
+                    </p>
+                    <h3 className="mt-5 text-2xl leading-snug font-semibold">{title}</h3>
+                    <p className="mt-3 max-w-md text-muted">{text}</p>
                   </div>
+                  <Mock />
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-8">
-          <h2 className="text-3xl leading-tight font-semibold tracking-[-0.02em] sm:text-4xl">E o resto do dia</h2>
-          <dl className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2">
-            {ALSO.map(([term, text]) => (
-              <div key={term}>
-                <dt className="font-title text-xl font-semibold">{term}</dt>
-                <dd className="mt-1 max-w-md text-muted">{text}</dd>
+        <section id="recursos" className={`${wrap} scroll-mt-16 py-24`}>
+          <h2 className={h2}>E o resto do dia também</h2>
+          <div className="mt-12 grid gap-6 lg:grid-cols-5">
+            <div className="grid content-between gap-8 rounded-3xl bg-primary-soft p-6 sm:p-8 lg:col-span-3">
+              <div>
+                <h3 className="text-2xl font-semibold">Meu dia</h3>
+                <p className="mt-2 max-w-md text-muted">
+                  Cada pessoa abre e vê o que está atrasado, o que vence hoje e as reuniões que vêm.
+                </p>
               </div>
-            ))}
-          </dl>
+              <MyDayMock />
+            </div>
+            <div className="grid content-between gap-8 rounded-3xl bg-surface-alt p-6 sm:p-8 lg:col-span-2">
+              <div>
+                <h3 className="text-2xl font-semibold">Documentos com a sua marca</h3>
+                <p className="mt-2 text-muted">Modelos prontos, versões publicadas e PDF com o seu logo e a sua cor.</p>
+              </div>
+              <DocumentMock />
+            </div>
+            <div className="rounded-3xl border border-border p-6 sm:p-8 lg:col-span-2">
+              <h3 className="text-2xl font-semibold">Uma área por empresa</h3>
+              <p className="mt-2 text-muted">Cada empresa tem seu endereço, e os dados de uma não aparecem para outra.</p>
+            </div>
+            <div className="rounded-3xl border border-border p-6 sm:p-8 lg:col-span-3">
+              <h3 className="text-2xl font-semibold">Dono e Membro</h3>
+              <p className="mt-2 text-muted">
+                Todos criam e editam o trabalho. Só o Dono convida pessoas, arquiva projetos e apaga de vez.
+              </p>
+            </div>
+          </div>
         </section>
 
-        <section className="on-night bg-night py-20 text-center text-night-text">
+        <section id="perguntas" className="scroll-mt-16 bg-background py-24">
+          <div className="mx-auto max-w-3xl px-4 sm:px-8">
+            <h2 className={h2}>Perguntas frequentes</h2>
+            <div className="mt-10 divide-y divide-border border-y border-border">
+              {FAQ.map(([question, answer]) => (
+                <details key={question} className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                    {question}
+                    <ChevronDown size={20} aria-hidden className="shrink-0 text-subtle transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="pb-5 text-muted">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="on-night bg-night py-24 text-center text-night-text">
           <div className="mx-auto max-w-2xl px-4">
-            <h2 className="text-3xl leading-tight font-semibold tracking-[-0.02em] text-white sm:text-4xl">
-              Feito para equipes de 3 a 15 pessoas
-            </h2>
-            <p className="mt-4 mb-8 text-lg">
-              Times de produto, startups e projetos que precisam saber o que foi combinado.
-            </p>
+            <h2 className={`${h2} text-white`}>A próxima reunião pode terminar com tudo anotado</h2>
+            <p className="mt-4 mb-8 text-lg">Feito para equipes de 3 a 15 pessoas: times de produto, startups e projetos.</p>
             <Link href="/criar-conta" className={cta}>
               Criar conta
             </Link>
@@ -179,8 +223,10 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-8 text-sm text-muted sm:px-8">
-        <p className="mr-auto">Harpis</p>
+      <footer className={`${wrap} flex flex-wrap items-center gap-x-6 gap-y-3 py-10 text-sm text-muted`}>
+        <p className="mr-auto flex items-center gap-2">
+          <Logo size={24} /> Harpis: da reunião à entrega, sem perder o fio.
+        </p>
         <Link href="/ajuda" className="underline underline-offset-4">Ajuda</Link>
         <Link href="/termos" className="underline underline-offset-4">Termos</Link>
         <Link href="/privacidade" className="underline underline-offset-4">Privacidade</Link>

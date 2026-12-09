@@ -106,3 +106,10 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Smooth jumps between the sections of the presentation page. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

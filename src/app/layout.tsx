@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${geom.variable} antialiased`}>
+    <html lang="pt-BR" data-scroll-behavior="smooth" className={`${inter.variable} ${geom.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );
