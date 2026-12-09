@@ -84,9 +84,12 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
           const people = members.filter((m) => mine.some((t) => t.assignee_id === m.id));
           return (
-            <li key={p.id} className="card relative flex flex-col gap-2 p-4 hover:border-primary">
-              <div className="flex items-center gap-2">
-                <h2 className="min-w-0 flex-1 truncate text-base font-semibold">
+            <li key={p.id} className="card relative flex flex-col gap-3 p-5 transition-[border-color,box-shadow] hover:border-primary hover:shadow-float">
+              <div className="flex items-center gap-3">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft font-title text-lg font-semibold text-primary">
+                  {p.name[0].toUpperCase()}
+                </span>
+                <h2 className="min-w-0 flex-1 truncate font-title text-lg font-semibold">
                   {/* the ::after stretches the link over the whole card */}
                   <Link href={`/projetos/${p.id}`} className="after:absolute after:inset-0">{p.name}</Link>
                 </h2>
@@ -95,10 +98,12 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                   <ProjectMenu project={p} isOwner={role === "owner"} />
                 </div>
               </div>
-              <p className="min-h-[22px] truncate text-muted">{p.description}</p>
-              <div className="flex items-center gap-2 text-xs">
-                <progress className="h-2 flex-1 accent-primary" value={done} max={mine.length || 1} aria-label="Tarefas feitas" />
-                {done}/{mine.length}
+              <p className="min-h-[22px] truncate text-muted">{p.description || "Sem descrição"}</p>
+              <div className="flex items-center gap-3 text-xs text-muted">
+                <div role="progressbar" aria-label="Tarefas feitas" aria-valuemin={0} aria-valuemax={mine.length} aria-valuenow={done} className="h-2 flex-1 overflow-hidden rounded-full bg-surface-alt">
+                  <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${mine.length ? (done / mine.length) * 100 : 0}%` }} />
+                </div>
+                <span className="tabular-nums">{mine.length ? `${done} de ${mine.length} tarefas` : "Sem tarefas"}</span>
               </div>
               {late > 0 && (
                 <p className="flex items-center gap-1 text-xs text-danger">

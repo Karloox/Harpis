@@ -143,23 +143,23 @@ function Sidebar({ workspace, workspaces, user, projects, labels }: Props & { la
       ))}
       {projects.length > 0 && (
         <>
-          <h2 className={`mt-6 mb-1 px-3 font-sans text-xs font-medium text-night-text/80 ${labels}`}>Projetos recentes</h2>
+          <h2 className={`mt-6 mb-1 px-3 font-sans text-[13px] font-semibold text-night-text ${labels}`}>Projetos recentes</h2>
           {projects.map((p) => (
             <Link key={p.id} {...link(`/projetos/${p.id}`)} title={p.name}>
               <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-md bg-white/10 text-xs font-semibold">{p.name[0].toUpperCase()}</span>
-              <span className={`truncate ${labels}`}>{p.name}</span>
+              <span className={`min-w-0 flex-1 ${labels}`}><span className="block truncate">{p.name}</span></span>
             </Link>
           ))}
         </>
       )}
       {workspaces.length > 1 && (
         <>
-          <h2 className={`mt-6 mb-1 px-3 font-sans text-xs font-medium text-night-text/80 ${labels}`}>Suas empresas</h2>
+          <h2 className={`mt-6 mb-1 px-3 font-sans text-[13px] font-semibold text-night-text ${labels}`}>Suas empresas</h2>
           {workspaces.map((w) => (
             <Link key={w.code} href={`/e/${w.code}/inicio`} title={w.name} aria-current={w.code === current ? "true" : undefined}
               className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-white/8 hover:text-white aria-current:font-semibold aria-current:text-white">
               <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold">{w.name[0].toUpperCase()}</span>
-              <span className={`truncate ${labels}`}>{w.name}</span>
+              <span className={`min-w-0 flex-1 ${labels}`}><span className="block truncate">{w.name}</span></span>
             </Link>
           ))}
         </>
@@ -171,7 +171,7 @@ function Sidebar({ workspace, workspaces, user, projects, labels }: Props & { la
         </Link>
         <Link href="/configuracoes/perfil" className="mt-2 flex items-center gap-2 rounded-lg border-t border-white/10 px-2 pt-3 pb-2 text-white hover:bg-white/8" title={user.name}>
           <Avatar name={user.name} url={user.avatarUrl} size={24} />
-          <span className={`truncate ${labels}`}>{user.name}</span>
+          <span className={`min-w-0 flex-1 ${labels}`}><span className="block truncate">{user.name}</span></span>
         </Link>
       </div>
     </nav>

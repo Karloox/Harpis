@@ -1,3 +1,4 @@
+import { ArrowRight, CalendarClock, MessageSquare, Pencil, Plus, UserRound, type LucideIcon } from "lucide-react";
 import Link from "@/components/ws-link";
 import { getMembers } from "@/lib/context";
 import { dueState, relativeDay, today } from "@/lib/dates";
@@ -6,6 +7,15 @@ import { selectAll } from "@/lib/tasks-origin";
 import { getProject } from "./get-project";
 
 type Event = TaskEvent & { tasks: { title: string } };
+
+const EVENT_ICON: Record<string, LucideIcon> = {
+  created: Plus,
+  moved: ArrowRight,
+  assignee_changed: UserRound,
+  due_changed: CalendarClock,
+  title_changed: Pencil,
+  comment: MessageSquare,
+};
 
 /** T-09 */
 export default async function ProjectOverview({ params, searchParams }: {
@@ -95,13 +105,22 @@ export default async function ProjectOverview({ params, searchParams }: {
         </div>
         <section>
           <h2 className={heading}>Atividade recente</h2>
-          <ul className="space-y-2">
-            {feed.slice(0, limit).map((e) => (
-              <li key={e.id}>
-                {name(e.actor_id)} {describeEvent(e, name, `"${e.tasks.title}"`)}{" "}
-                <span className="text-xs text-muted">· {relativeDay(dayOf(e.created_at), day)}</span>
-              </li>
-            ))}
+          <ul className="relative space-y-4">
+            <span aria-hidden className="absolute top-2 bottom-2 left-4 w-px bg-border" />
+            {feed.slice(0, limit).map((e) => {
+              const Icon = EVENT_ICON[e.kind] ?? Pencil;
+              return (
+                <li key={e.id} className="relative flex items-start gap-3">
+                  <span aria-hidden className="z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary">
+                    <Icon size={14} strokeWidth={2} />
+                  </span>
+                  <p className="min-w-0 pt-1">
+                    <strong className="font-semibold">{name(e.actor_id)}</strong> {describeEvent(e, name, `"${e.tasks.title}"`)}
+                    <span className="block text-xs text-subtle">{relativeDay(dayOf(e.created_at), day)}</span>
+                  </p>
+                </li>
+              );
+            })}
           </ul>
           {!feed.length && <p className="text-muted">Nada aconteceu ainda.</p>}
           {feed.length > limit && limit < 500 && (
