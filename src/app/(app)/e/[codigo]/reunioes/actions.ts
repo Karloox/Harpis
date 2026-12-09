@@ -279,9 +279,9 @@ export async function revokeShare(shareId: string): Promise<Result> {
 
 /** Links ainda válidos desta reunião. */
 export async function listShares(meetingId: string): Promise<Share[]> {
-  const { supabase } = await getContext();
+  const { supabase, workspace } = await getContext();
   const { data, error } = await supabase.from("meeting_shares").select("id, created_at, expires_at")
-    .eq("meeting_id", id.parse(meetingId)).is("revoked_at", null).gt("expires_at", new Date().toISOString())
+    .eq("workspace_id", workspace.id).eq("meeting_id", id.parse(meetingId)).is("revoked_at", null).gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return data;

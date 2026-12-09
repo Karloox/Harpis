@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { ddmm } from "@/lib/tasks";
-import { inviteHash } from "@/lib/invite-token";
 import { createClient } from "@/lib/supabase/server";
 
 // Link de leitura da ata (migração 007): o visitante não tem conta e não deve ser indexado.
@@ -101,6 +100,6 @@ async function Content({ params }: Props) {
 
 async function load(codigo: string) {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("shared_minutes", { p_hash: inviteHash(codigo) });
+  const { data } = await supabase.rpc("shared_minutes", { p_token: codigo });
   return (data as Minutes | null) ?? null;
 }

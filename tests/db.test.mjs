@@ -405,7 +405,7 @@ const done = (w) => as(w.uid, "update meetings set status = 'done' where id = $1
 const share = (uid, w, token, expires = "now() + interval '30 days'") =>
   one(uid, `insert into meeting_shares (workspace_id, meeting_id, token_hash, expires_at)
             values ($1, $2, $3, ${expires}) returning id`, [w.ws, w.meeting, sha(token)]);
-const minutes = async (token) => (await one(null, "select shared_minutes($1) m", [sha(token)])).m;
+const minutes = async (token) => (await one(null, "select shared_minutes($1) m", [token])).m;
 
 test("link da ata: válido devolve só campos de exibição", async () => {
   const w = await team("link1");
@@ -424,7 +424,8 @@ test("link da ata: válido devolve só campos de exibição", async () => {
 test("link da ata: expirado, revogado, reaberto, excluído, projeto fora do ar e código errado devolvem null", async () => {
   const w = await team("link2");
   await done(w);
-  await share(w.uid, w, "velho", "now() - interval '1 minute'");
+  await share(w.uid, w, "velho");
+  await db.query("update meeting_shares set expires_at = now() - interval '1 minute' where token_hash = $1", [sha("velho")]);
   assert.equal(await minutes("velho"), null);
   const { id } = await share(w.uid, w, "bom");
   assert.ok(await minutes("bom"));
@@ -454,8 +455,13 @@ test("link da ata: só autor ou Dono cria e revoga; só revoked_at muda; só reu
   await denied(share(w.membro, w, "intruso"), /row-level security/);
   const { id } = await share(w.uid, w, "ok");
   assert.equal(await changed(w.membro, "update meeting_shares set revoked_at = now() where id = $1", [id]), 0);
-  await assert.rejects(as(w.uid, "update meeting_shares set expires_at = now() + interval '1 year' where id = $1", [id]), /permission denied/);
   assert.equal(await changed(w.uid, "update meeting_shares set revoked_at = now() where id = $1", [id]), 1);
+  assert.equal(await changed(w.uid, "update meeting_shares set revoked_at = null where id = $1", [id]), 0);
+  assert.equal(await minutes("ok"), null);
+  await denied(share(w.uid, w, "longo", "now() + interval '1 year'"), /row-level security/);
+  await denied(share(w.uid, w, "passado", "now() - interval '1 minute'"), /row-level security/);
+  await denied(as(w.uid, "insert into meeting_shares (workspace_id, meeting_id, token_hash) values ($1, $2, 'curto')", [w.ws, w.meeting]), /check constraint|violates/);
+  await assert.rejects(as(w.uid, "update meeting_shares set expires_at = now() + interval '1 year' where id = $1", [id]), /permission denied/);
   await denied(as(w.uid, "delete from meeting_shares where id = $1", [id]), /permission denied/);
 });
 
