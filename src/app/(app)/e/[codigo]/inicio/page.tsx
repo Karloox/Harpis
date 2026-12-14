@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     const q = supabase.from(table).select(table === "workspace_members" ? "user_id" : "id", { count: "exact", head: true }).eq("workspace_id", workspace.id);
     return table === "workspace_members" ? q : q.is("deleted_at", null);
   };
-  const [profile, meetingRows, taskRows, stepRows, projectTotal, meetingTotal, memberTotal] = await Promise.all([
+  const [profile, meetingRows, taskRows, stepRows, projectTotal, meetingTotal, memberTotal, inviteTotal] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     // ±48 h covers "today" in any time zone; the exact day is filtered below.
     supabase.from("meetings")
@@ -51,6 +51,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     count("projects"),
     count("meetings"),
     count("workspace_members"),
+    role === "owner"
+      ? supabase.from("invites").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id)
+          .is("accepted_at", null).is("revoked_at", null).gt("expires_at", now.toISOString())
+      : null,
   ]);
   const failed = [meetingRows, taskRows, stepRows, projectTotal, meetingTotal, memberTotal].find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
@@ -133,6 +137,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
             ))}
           </ul>
         </section>
+      )}
+
+      {!!inviteTotal?.count && (
+        <div className="card flex flex-wrap items-center gap-3 p-4">
+          <p className="min-w-0 flex-1 basis-60">
+            {inviteTotal.count === 1 ? "1 convite ainda não foi aceito." : `${inviteTotal.count} convites ainda não foram aceitos.`}{" "}
+            <span className="text-muted">O Harpis não envia e-mail: mande o link a cada pessoa.</span>
+          </p>
+          <Link href="/configuracoes/membros" className="btn-secondary">Ver convites</Link>
+        </div>
       )}
 
       {[...pending].slice(0, 3).map(([id, p]) => (

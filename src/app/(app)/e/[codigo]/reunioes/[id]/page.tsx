@@ -9,8 +9,11 @@ import { today } from "@/lib/dates";
 /** T-15. */
 export const metadata: Metadata = { title: "Ata" };
 
-export default async function MeetingPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function MeetingPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ criadas?: string; restam?: string }>;
+}) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound();
   const { supabase, userId, role, workspace } = await getContext();
   const tz = workspace.timezone;
@@ -40,7 +43,17 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
   const clock = (d: Date) => wallClock(d, tz).slice(11);
   const status = m.status as Status;
 
+  // Vindo de "Criar todas" no Meu dia, quando sobrou passo sem responsável ou prazo.
+  const made = Math.max(Math.trunc(Number(query.criadas)) || 0, 0);
+  const left = Math.max(Math.trunc(Number(query.restam)) || 0, 0);
+
   return (
+    <>
+    {left > 0 && (
+      <p role="status" className="mb-4 rounded-lg bg-warning-soft p-3 text-warning print:hidden">
+        {made === 1 ? "1 tarefa criada" : `${made} tarefas criadas`}. {left === 1 ? "Falta 1 próximo passo" : `Faltam ${left} próximos passos`}: preencha quem faz e o prazo.
+      </p>
+    )}
     <Minutes
       key={id}
       meetingId={id}
@@ -59,5 +72,6 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
       decisions={decisions.data as Decision[]}
       steps={steps.data as Step[]}
     />
+    </>
   );
 }

@@ -3,7 +3,7 @@
 import { Check, Diamond, FileDown, ListPlus, Plus, Trash2, TriangleAlert } from "lucide-react";
 import Link from "@/components/ws-link";
 import { useRouter } from "@/components/ws-link";
-import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { changeStatus, createTasks, deleteMeeting, removeItem, setParticipant } from "@/app/(app)/e/[codigo]/reunioes/actions";
 import { Modal } from "@/components/modal";
 import { toast as notify } from "@/components/tasks/toast";
@@ -62,6 +62,7 @@ export function Minutes(props: {
   const [error, setError] = useState("");
   const [hint, setHint] = useState<{ id: string; text: string } | null>(null);
   const [toast, setToast] = useState("");
+  const shareButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
 
   const done = meeting.status === "done";
@@ -659,7 +660,7 @@ export function Minutes(props: {
             <button type="button" className="btn-secondary" onClick={() => window.print()}>
               <FileDown size={16} aria-hidden /> Exportar ata em PDF
             </button>
-            {done && <ShareDialog meetingId={meetingId} canShare={props.canReopen} />}
+            {done && <ShareDialog meetingId={meetingId} canShare={props.canReopen} buttonRef={shareButton} />}
             {!archived && (
               <button type="button" className="btn-ghost text-danger" disabled={busy} onClick={trash}>Excluir reunião</button>
             )}
@@ -759,6 +760,11 @@ export function Minutes(props: {
         <div role="status" className="card fixed bottom-4 right-4 z-20 flex flex-wrap items-center gap-3 p-4 shadow-float print:hidden">
           <Check size={16} aria-hidden className="text-success" /> {toast}
           <button type="button" className="btn-secondary h-8" onClick={() => window.print()}>Exportar ata em PDF</button>
+          {props.canReopen && (
+            <button type="button" className="btn-primary h-8" onClick={() => { setToast(""); shareButton.current?.click(); }}>
+              Compartilhar com o cliente
+            </button>
+          )}
         </div>
       )}
 

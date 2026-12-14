@@ -9,7 +9,11 @@ const DAYS = [7, 30, 90] as const;
 const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 
 /** Link de leitura da ata para quem não tem conta (migração 007). O código só aparece ao ser gerado. */
-export function ShareDialog({ meetingId, canShare }: { meetingId: string; canShare: boolean }) {
+export function ShareDialog({ meetingId, canShare, buttonRef }: {
+  meetingId: string;
+  canShare: boolean;
+  buttonRef?: React.Ref<HTMLButtonElement>;
+}) {
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState<(typeof DAYS)[number]>(30);
   const [shares, setShares] = useState<Share[]>([]);
@@ -51,7 +55,7 @@ export function ShareDialog({ meetingId, canShare }: { meetingId: string; canSha
 
   return (
     <>
-      <button type="button" className="btn-secondary" disabled={!canShare} onClick={show}
+      <button ref={buttonRef} type="button" className="btn-secondary" disabled={!canShare} onClick={show}
         title={canShare ? undefined : "Só o autor da reunião ou o Dono compartilha"}>
         <Link2 size={16} aria-hidden /> Compartilhar
       </button>

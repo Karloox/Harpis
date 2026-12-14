@@ -24,7 +24,7 @@ export async function createAllTasks(_: ActionState, form: FormData): Promise<Ac
   if (error) return { error: error.message };
   const { count } = await supabase.from("next_steps").select("id", { count: "exact", head: true })
     .eq("meeting_id", meeting.data).is("task_id", null);
-  if (count) redirect(await wsHref(`/reunioes/${meeting.data}`));
+  if (count) redirect(await wsHref(`/reunioes/${meeting.data}?criadas=${created}&restam=${count}`));
   refresh();
   return { ok: `${created} tarefa(s) criada(s)` };
 }
