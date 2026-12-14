@@ -227,7 +227,6 @@ export default function Landing() {
         <p className="mr-auto flex items-center gap-2">
           <Logo size={24} /> Harpis: da reunião à entrega, sem perder o fio.
         </p>
-        <Link href="/ajuda" className="underline underline-offset-4">Ajuda</Link>
         <Link href="/termos" className="underline underline-offset-4">Termos</Link>
         <Link href="/privacidade" className="underline underline-offset-4">Privacidade</Link>
       </footer>

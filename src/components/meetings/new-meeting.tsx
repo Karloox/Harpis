@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useRouter } from "@/components/ws-link";
+import Link, { useRouter } from "@/components/ws-link";
 import { useState, useTransition } from "react";
 import { createMeeting } from "@/app/(app)/e/[codigo]/reunioes/actions";
 import { Modal } from "@/components/modal";
@@ -85,7 +85,9 @@ export function NewMeeting({ projects, members, userId, defaultStart, defaultPro
               <option value="">Escolha um projeto</option>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            {!projects.length && <span className="error">Crie um projeto antes de marcar uma reunião.</span>}
+            {!projects.length && (
+              <span className="error">Crie um projeto antes de marcar uma reunião. <Link className="underline" href="/projetos?novo=1">Novo projeto</Link></span>
+            )}
           </label>
           <div className="flex flex-wrap gap-3">
             <label className="min-w-48 flex-1">

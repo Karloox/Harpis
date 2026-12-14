@@ -4,7 +4,6 @@ import { Link2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { listShares, revokeShare, shareMinutes, type Share } from "@/app/(app)/e/[codigo]/reunioes/actions";
 import { Modal } from "@/components/modal";
-import { toast } from "@/components/tasks/toast";
 
 const DAYS = [7, 30, 90] as const;
 const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
@@ -16,27 +15,38 @@ export function ShareDialog({ meetingId, canShare }: { meetingId: string; canSha
   const [shares, setShares] = useState<Share[]>([]);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
   const [busy, run] = useTransition();
 
   const reload = async () => setShares(await listShares(meetingId));
   const show = () => {
-    setOpen(true); setUrl(""); setError("");
+    setOpen(true); setUrl(""); setError(""); setCopied(false);
     run(reload);
   };
   const create = () => run(async () => {
     const r = await shareMinutes(meetingId, days);
     if (r.error) return setError(r.error);
-    setError(""); setUrl(`${location.origin}/p/${r.token}`);
+    setError(""); setCopied(false); setUrl(`${location.origin}/p/${r.token}`);
     await reload();
   });
-  const revoke = (id: string) => run(async () => {
-    const r = await revokeShare(id);
-    if (r.error) setError(r.error);
-    await reload();
-  });
+  const revoke = (id: string) => {
+    if (!confirm("Revogar este link? Quem o recebeu perde o acesso.")) return;
+    run(async () => {
+      const r = await revokeShare(id);
+      // O link mostrado acima pode ser o revogado.
+      if (r.error) setError(r.error);
+      else setUrl("");
+      await reload();
+    });
+  };
+  // Retorno no próprio botão: o toast global ficaria atrás do <dialog>.
   const copy = async () => {
-    await navigator.clipboard.writeText(url);
-    toast("Link copiado.");
+    try {
+      await navigator.clipboard.writeText(url);
+      setError(""); setCopied(true);
+    } catch {
+      setError("Não foi possível copiar. Selecione o link e copie.");
+    }
   };
 
   return (
@@ -61,7 +71,7 @@ export function ShareDialog({ meetingId, canShare }: { meetingId: string; canSha
           <div className="mt-3 grid gap-2">
             <div className="flex gap-2">
               <input readOnly className="input min-w-0 flex-1" value={url} aria-label="Link da ata" onFocus={(e) => e.currentTarget.select()} />
-              <button type="button" className="btn-secondary" onClick={copy}>Copiar</button>
+              <button type="button" className="btn-secondary" onClick={copy} aria-live="polite">{copied ? "Copiado" : "Copiar"}</button>
             </div>
             <p className="text-xs text-muted">Este link só aparece agora. Para outro, gere um novo.</p>
           </div>

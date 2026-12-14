@@ -1,5 +1,4 @@
 import { CalendarClock, Diamond, PackageCheck, SquareCheck } from "lucide-react";
-import Link from "next/link";
 import { Logo } from "@/components/logo";
 
 const THREAD = [
@@ -45,11 +44,6 @@ export default function AccessLayout({ children }: { children: React.ReactNode }
           <Logo size={32} /> Harpis
         </p>
         <main className="card w-full max-w-[400px] p-6 sm:p-8">{children}</main>
-        <footer>
-          <Link href="/ajuda" className="text-muted underline underline-offset-4">
-            Ajuda
-          </Link>
-        </footer>
       </div>
     </div>
   );

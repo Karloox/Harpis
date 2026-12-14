@@ -6,6 +6,7 @@ import { useRouter } from "@/components/ws-link";
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { changeStatus, createTasks, deleteMeeting, removeItem, setParticipant } from "@/app/(app)/e/[codigo]/reunioes/actions";
 import { Modal } from "@/components/modal";
+import { toast as notify } from "@/components/tasks/toast";
 import { createClient } from "@/lib/supabase/client";
 import { createAutosave } from "./autosave";
 import { Avatars, StatusBadge } from "./bits";
@@ -219,6 +220,7 @@ export function Minutes(props: {
       if (result.error) return setError(result.error);
       store.dropAll();
       router.push("/reunioes");
+      notify("Reunião movida para a lixeira.", undefined, { href: "/configuracoes/lixeira", label: "Ver lixeira" });
     });
 
   const toggleParticipant = (id: string, present: boolean) =>

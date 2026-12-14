@@ -124,6 +124,8 @@ export function PasswordField({
 }
 
 export function GoogleButton({ next }: { next: string }) {
+  // Só aparece quando o provedor estiver ligado no Supabase.
+  if (process.env.NEXT_PUBLIC_GOOGLE_AUTH !== "1") return null;
   return (
     <>
       <form action={signInWithGoogle}>
