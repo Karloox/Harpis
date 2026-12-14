@@ -117,6 +117,7 @@ export function TaskPanel({ task, origin, project, members, day, timeZone, readO
           )}
           <span role="status" className="ml-auto text-xs text-muted">{state.note}</span>
           <details
+            data-menu
             className="relative"
             onClick={(e) => {
               if ((e.target as HTMLElement).closest("button")) e.currentTarget.open = false;

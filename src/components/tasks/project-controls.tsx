@@ -99,6 +99,7 @@ export function ProjectMenu({ project, isOwner }: { project: Project; isOwner: b
   return (
     <>
       <details
+        data-menu
         className="relative"
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("button")) e.currentTarget.open = false;

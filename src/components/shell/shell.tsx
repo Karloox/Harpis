@@ -57,6 +57,31 @@ export function Shell({ workspace, workspaces, user, projects, startCollapsed, c
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  // Menus feitos com <details data-menu> fecham com Esc e ao clicar fora.
+  useEffect(() => {
+    const open = () => [...document.querySelectorAll<HTMLDetailsElement>("details[data-menu][open]")];
+    function onPointer(e: PointerEvent) {
+      for (const menu of open()) if (!menu.contains(e.target as Node)) menu.open = false;
+    }
+    function onEscape(e: KeyboardEvent) {
+      const menus = e.key === "Escape" ? open() : [];
+      if (!menus.length) return;
+      // Sem isto o mesmo Esc também fecharia o painel ou modal por baixo.
+      e.preventDefault();
+      e.stopPropagation();
+      for (const menu of menus) {
+        if (menu.contains(document.activeElement)) menu.querySelector("summary")?.focus();
+        menu.open = false;
+      }
+    }
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("keydown", onEscape, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("keydown", onEscape, true);
+    };
+  }, []);
+
   function toggle() {
     document.cookie = `sidebar=${collapsed ? "open" : "collapsed"}; path=/; max-age=31536000; samesite=lax`;
     setCollapsed(!collapsed);

@@ -438,7 +438,7 @@ export function Minutes(props: {
             <span>{props.when}</span>
             <Avatars people={members.filter((m) => participants.includes(m.id))} />
             {!archived && (
-              <details className="relative">
+              <details data-menu className="relative">
                 <summary className="cursor-pointer text-primary">Editar participantes</summary>
                 <fieldset className="card absolute z-10 mt-1 max-h-60 w-56 overflow-y-auto p-3 text-text shadow-float">
                   <legend className="sr-only">Participantes</legend>

@@ -74,8 +74,11 @@ export function Day({ workspaceId, tasks, meetings, empty }: {
         const checked = done.includes(t.id);
         return (
           <li key={t.id} className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-background">
-            <input type="checkbox" className="mt-0.5 size-[18px] cursor-pointer" checked={checked} disabled={checked}
-              onChange={() => complete(t)} aria-label={`Concluir "${t.title}"`} />
+            {/* O label estende o alvo de toque para 44px sem mudar o layout. */}
+            <label className="-m-[13px] shrink-0 cursor-pointer p-[13px]">
+              <input type="checkbox" className="mt-0.5 block size-[18px] cursor-pointer" checked={checked} disabled={checked}
+                onChange={() => complete(t)} aria-label={`Concluir "${t.title}"`} />
+            </label>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link href={`/inicio?tarefa=${t.id}`} scroll={false}

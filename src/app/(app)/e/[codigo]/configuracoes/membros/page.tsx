@@ -43,7 +43,7 @@ export default async function Page() {
             </div>
             <span className="badge bg-surface-alt">{m.role === "owner" ? "Dono" : "Membro"}</span>
             {owner && m.id !== userId && (
-              <details>
+              <details data-menu>
                 <summary className="btn-ghost list-none" aria-label={`Ações para ${m.name}`}>⋯</summary>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <ActionForm action={changeMember}>

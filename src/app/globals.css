@@ -11,6 +11,8 @@
   --color-muted: #475569;
   --color-subtle: #5b6b81;
   --color-border: #dfe6ef;
+  /* Borda de campo: precisa de 3:1 sobre o branco (WCAG 1.4.11). */
+  --color-border-input: #7b8aa1;
   --color-surface: #ffffff;
   --color-surface-alt: #ecf1f7;
   --color-background: #f6f8fb;
@@ -70,7 +72,7 @@ h3 {
   .btn-secondary { @apply btn border border-border bg-surface shadow-card hover:border-[#c3cfde] hover:bg-surface-alt; }
   .btn-ghost { @apply btn hover:bg-surface-alt; }
   .btn-danger { @apply btn bg-danger text-white shadow-card; }
-  .input { @apply w-full rounded-lg border border-border bg-surface px-3 py-2 transition-[border-color,box-shadow] duration-150 placeholder:text-subtle hover:border-[#c3cfde] focus-visible:border-primary focus-visible:shadow-[0_0_0_3px_rgb(31_78_121/0.18)] focus-visible:outline-none aria-invalid:border-danger; }
+  .input { @apply w-full rounded-lg border border-border-input bg-surface px-3 py-2 transition-[border-color,box-shadow] duration-150 placeholder:text-subtle hover:border-subtle focus-visible:border-primary focus-visible:shadow-[0_0_0_3px_rgb(31_78_121/0.18)] focus-visible:outline-none aria-invalid:border-danger; }
   .label { @apply mb-1 block font-medium text-muted; }
   .error { @apply mt-1 text-xs text-danger; }
   .card { @apply rounded-xl border border-border bg-surface shadow-card; }
@@ -83,6 +85,29 @@ h3 {
       opacity: 0;
       translate: 0 8px;
     }
+  }
+}
+
+/* Toque: o iOS amplia a tela em campos com menos de 16px, e o dedo precisa de 44px.
+   Em @layer base os utilitários de tamanho (text-xl) continuam valendo. */
+@layer base {
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
+
+/* Fora de camada para vencer os h-6/h-8 usados no desktop. */
+@media (pointer: coarse) {
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 

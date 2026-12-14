@@ -318,7 +318,7 @@ export function DocumentEditor({ doc, workspace, author, projects, versions, tas
               >
                 Publicar versão
               </button>
-              <details className="relative">
+              <details data-menu className="relative">
                 <summary className="btn-ghost list-none" aria-label="Mais ações"><MoreHorizontal size={16} aria-hidden /></summary>
                 <div className="card absolute right-0 z-20 flex w-56 flex-col p-1 shadow-float" onClick={(e) => e.currentTarget.closest("details")!.removeAttribute("open")}>
                   <button type="button" className="btn-ghost justify-start" disabled={busy} onClick={() => act(() => duplicateDocument(doc.id), (r) => router.push(`/documentos/${r.id}`))}>Duplicar</button>
