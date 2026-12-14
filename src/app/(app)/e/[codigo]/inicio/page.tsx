@@ -1,6 +1,8 @@
 import { Check, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "@/components/ws-link";
+import { StatusBadge } from "@/components/meetings/bits";
+import type { Status } from "@/components/meetings/lib";
 import { ActionForm } from "@/components/shell/action-form";
 import { getContext } from "@/lib/context";
 import { dueState, relativeDay, today } from "@/lib/dates";
@@ -11,12 +13,6 @@ import { Tour } from "./tour";
 import { Day, type DayTask } from "./day";
 
 export const metadata: Metadata = { title: "Meu dia" };
-
-const STATUS = {
-  scheduled: ["Agendada", "bg-surface-alt text-muted"],
-  in_progress: ["● Em andamento", "bg-info-soft text-info"],
-  done: ["✓ Concluída", "bg-success-soft text-success"],
-} as const;
 
 type Meeting = { title: string };
 
@@ -164,10 +160,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         workspaceId={workspace.id}
         tasks={tasks}
         empty={!tasks.length && !meetings.length && !pending.size}
-        meetings={meetings.length === 0 ? <p className="rounded-xl border border-dashed border-border p-4 text-muted">Nenhuma reunião hoje.</p> : (
+        meetings={meetings.length === 0 ? <p className="empty-note">Nenhuma reunião hoje.</p> : (
           <ul className="space-y-2">
             {meetings.map((m) => {
-              const [label, tone] = STATUS[m.status as keyof typeof STATUS];
               return (
                 <li key={m.id} className={`card flex gap-3 p-3 ${m.status === "in_progress" ? "!border-primary" : ""}`}>
                   <time dateTime={m.starts_at} className="font-semibold">
@@ -178,7 +173,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                     <p className="text-xs text-subtle">
                       {(m.projects as unknown as { name: string }).name} · {plural(m.meeting_participants.length, "pessoa", "pessoas")}
                     </p>
-                    <span className={`badge ${tone}`}>{label}</span>
+                    <StatusBadge status={m.status as Status} />
                   </div>
                   <Link href={`/reunioes/${m.id}`} className="btn-secondary self-center" aria-label={`Abrir ${m.title}`}>Abrir</Link>
                 </li>

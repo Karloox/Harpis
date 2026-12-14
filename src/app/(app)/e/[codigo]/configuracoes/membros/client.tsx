@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "@/components/modal";
 import { ActionForm } from "@/components/shell/action-form";
@@ -9,7 +10,7 @@ export function InviteButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="btn-primary" onClick={() => setOpen(true)}>+ Convidar pessoas</button>
+      <button type="button" className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} aria-hidden /> Convidar pessoas</button>
       <Modal open={open} onClose={() => setOpen(false)} title="Convidar pessoas">
         <ActionForm action={invite} className="space-y-3">
           <div>

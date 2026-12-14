@@ -8,8 +8,8 @@ export function Avatar({ name, url, size = 32 }: { name: string; url?: string | 
   const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
   const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return (
-    <span aria-hidden style={{ ...style, background: `hsl(${hue} 45% 35%)` }}
-      className="inline-flex shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white">
+    <span aria-hidden style={{ ...style, background: `hsl(${hue} 45% 30%)` }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ${size === 24 ? "text-[10px]" : "text-xs"}`}>
       {initials}
     </span>
   );

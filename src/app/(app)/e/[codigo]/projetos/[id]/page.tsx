@@ -62,7 +62,6 @@ export default async function ProjectOverview({ params, searchParams }: {
       href: `${board}?prazo=atrasadas`,
     },
   ];
-  const heading = "mb-2 text-base font-semibold";
 
   return (
     <>
@@ -79,7 +78,7 @@ export default async function ProjectOverview({ params, searchParams }: {
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-6">
           <section>
-            <h2 className={heading}>Próximas reuniões</h2>
+            <h2 className="section-title mb-2">Próximas reuniões</h2>
             <ul className="space-y-1">
               {upcoming.map((m) => (
                 <li key={m.id}>
@@ -88,10 +87,10 @@ export default async function ProjectOverview({ params, searchParams }: {
                 </li>
               ))}
             </ul>
-            {!upcoming.length && <p className="text-muted">Nenhuma reunião agendada.</p>}
+            {!upcoming.length && <p className="empty-note">Nenhuma reunião agendada.</p>}
           </section>
           <section>
-            <h2 className={heading}>Documentos recentes</h2>
+            <h2 className="section-title mb-2">Documentos recentes</h2>
             <ul className="space-y-1">
               {documents.data!.map((d) => (
                 <li key={d.id}>
@@ -100,11 +99,11 @@ export default async function ProjectOverview({ params, searchParams }: {
                 </li>
               ))}
             </ul>
-            {!documents.data!.length && <p className="text-muted">Nenhum documento ainda.</p>}
+            {!documents.data!.length && <p className="empty-note">Nenhum documento ainda.</p>}
           </section>
         </div>
         <section>
-          <h2 className={heading}>Atividade recente</h2>
+          <h2 className="section-title mb-2">Atividade recente</h2>
           <ul className="relative space-y-4">
             <span aria-hidden className="absolute top-2 bottom-2 left-4 w-px bg-border" />
             {feed.slice(0, limit).map((e) => {
@@ -122,7 +121,7 @@ export default async function ProjectOverview({ params, searchParams }: {
               );
             })}
           </ul>
-          {!feed.length && <p className="text-muted">Nada aconteceu ainda.</p>}
+          {!feed.length && <p className="empty-note">Nada aconteceu ainda.</p>}
           {feed.length > limit && limit < 500 && (
             <Link href={`?atividade=${limit + 20}`} scroll={false} className="btn-ghost mt-2">Ver mais</Link>
           )}

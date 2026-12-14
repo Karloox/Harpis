@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import Form from "next/form";
 import { LiveFilter } from "@/components/live-filter";
 import Link from "@/components/ws-link";
@@ -38,11 +39,11 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
 
   const formAction = await wsHref("/documentos");
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-6">
+      <header className="page-header">
         <h1 className="page-title">Documentos</h1>
-        <Link href="/documentos?novo=1" className="btn-primary">+ Novo documento</Link>
-      </div>
+        <Link href="/documentos?novo=1" className="btn-primary"><Plus size={16} aria-hidden /> Novo documento</Link>
+      </header>
 
       {/* No key: remounting on every change would drop the cursor while typing. */}
       <Form action={formAction} className="grid grid-cols-2 items-end gap-2 md:flex md:flex-wrap">

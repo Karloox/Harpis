@@ -77,6 +77,9 @@ h3 {
   .error { @apply mt-1 text-xs text-danger; }
   .card { @apply rounded-xl border border-border bg-surface shadow-card; }
   .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums; }
+  .page-header { @apply flex flex-wrap items-center gap-3 [&>h1]:mr-auto; }
+  .section-title { @apply text-xl font-semibold; }
+  .empty-note { @apply rounded-xl border border-dashed border-border p-4 text-muted; }
   .page-title { @apply font-title text-[30px] leading-9 font-semibold tracking-[-0.02em]; }
   .modal {
     @apply m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl bg-surface p-6 text-text shadow-float backdrop:bg-night/50;

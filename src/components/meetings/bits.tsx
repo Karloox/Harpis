@@ -1,5 +1,6 @@
 import { Check, Circle, CircleDot } from "lucide-react";
-import { initials, type Member, type Status } from "./lib";
+import { Avatar } from "@/components/shell/avatar";
+import type { Member, Status } from "./lib";
 
 const STATUS = {
   scheduled: { label: "Agendada", Icon: Circle, className: "bg-surface-alt text-muted" },
@@ -23,8 +24,8 @@ export function Avatars({ people }: { people: Member[] }) {
   return (
     <span className="inline-flex gap-1" role="img" aria-label={`Participantes: ${people.map((p) => p.name).join(", ") || "nenhum"}`}>
       {people.map((p) => (
-        <span key={p.id} title={p.name} className="flex size-6 items-center justify-center rounded-full bg-primary-soft text-[10px] font-semibold text-primary">
-          {initials(p.name)}
+        <span key={p.id} title={p.name} className="inline-flex">
+          <Avatar name={p.name} url={p.avatarUrl} size={24} />
         </span>
       ))}
     </span>

@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarClock, ChevronRight, TriangleAlert } from "lucide-react";
+import { CalendarClock, ChevronRight, TriangleAlert, Plus } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/ws-link";
 import { useRouter } from "@/components/ws-link";
 import { useEffect, useRef, useState } from "react";
@@ -107,19 +108,17 @@ export function Day({ workspaceId, tasks, meetings, empty }: {
   return (
     <>
       {empty ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <CalendarClock size={48} strokeWidth={1} aria-hidden className="text-accent" />
-          <p>Nada para hoje. Que tal planejar a próxima reunião?</p>
-          <Link href="/reunioes?novo=1" className="btn-primary">Nova reunião</Link>
-        </div>
+        <EmptyState icon={CalendarClock} action={<Link href="/reunioes?novo=1" className="btn-primary"><Plus size={16} aria-hidden /> Nova reunião</Link>}>
+          Nada para hoje. Que tal planejar a próxima reunião?
+        </EmptyState>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
           <section aria-labelledby="reunioes-hoje" className="min-w-0">
-            <h2 id="reunioes-hoje" className="mb-3 text-xl font-semibold">Reuniões de hoje</h2>
+            <h2 id="reunioes-hoje" className="section-title mb-3">Reuniões de hoje</h2>
             {meetings}
           </section>
           <section aria-labelledby="minhas-tarefas" className="min-w-0 space-y-3">
-            <h2 id="minhas-tarefas" className="text-xl font-semibold">Minhas tarefas</h2>
+            <h2 id="minhas-tarefas" className="section-title">Minhas tarefas</h2>
             {overdue.length > 0 && (
               <>
                 <h3 className="flex items-center gap-2 pt-1 font-semibold text-danger">Atrasadas <span className="badge bg-danger-soft text-danger">{overdue.length}</span></h3>
@@ -132,7 +131,7 @@ export function Day({ workspaceId, tasks, meetings, empty }: {
                 {list(todays)}
               </>
             )}
-            {!overdue.length && !todays.length && <p className="rounded-xl border border-dashed border-border p-4 text-muted">Nenhuma tarefa para hoje. Bom momento para adiantar a semana.</p>}
+            {!overdue.length && !todays.length && <p className="empty-note">Nenhuma tarefa para hoje. Bom momento para adiantar a semana.</p>}
             {week.length > 0 && (
               <details className="group">
                 <summary className="flex cursor-pointer items-center gap-1 font-semibold">

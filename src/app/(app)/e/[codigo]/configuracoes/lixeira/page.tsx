@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/empty-state";
 import { ActionForm } from "@/components/shell/action-form";
 import { getContext, getMembers } from "@/lib/context";
 import { purgeItem, restoreItem } from "../actions";
@@ -50,10 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
         </p>
       )}
       {items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-12 text-subtle">
-          <Trash2 aria-hidden />
-          <p>A lixeira está vazia.</p>
-        </div>
+        <EmptyState icon={Trash2}>A lixeira está vazia.</EmptyState>
       ) : (
         <ul className="card divide-y divide-border">
           {items.map((item) => {

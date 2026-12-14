@@ -1,7 +1,10 @@
 import { Plus } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "@/components/ws-link";
 import { ProjectMenu, ProjectTabs, Reactivate } from "@/components/tasks/project-controls";
 import { getProject } from "./get-project";
+
+export const metadata: Metadata = { title: { default: "Projeto", template: "%s · Harpis" } };
 
 export default async function ProjectLayout({ children, params }: {
   children: React.ReactNode;
@@ -16,8 +19,8 @@ export default async function ProjectLayout({ children, params }: {
           {role === "owner" && <Reactivate projectId={project.id} />}
         </div>
       )}
-      <header className="mb-2 flex flex-wrap items-center gap-2">
-        <h1 className="page-title mr-auto min-w-0 break-words">{project.name}</h1>
+      <header className="page-header mb-2">
+        <h1 className="page-title min-w-0 break-words">{project.name}</h1>
         <ProjectMenu project={project} isOwner={role === "owner"} />
         {!project.archived_at && (
           <Link href={`/reunioes?novo=1&projeto=${project.id}`} className="btn-primary">

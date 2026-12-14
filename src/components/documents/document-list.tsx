@@ -1,5 +1,7 @@
+import { FileText, Plus } from "lucide-react";
 import Link from "@/components/ws-link";
-import { getContext, getMembers } from "@/lib/context";
+import { EmptyState } from "@/components/empty-state";
+import { getContext, getMembers, wsHref } from "@/lib/context";
 import { relativeDay, today } from "@/lib/dates";
 import { versionLabel } from "./format";
 import { StatusBadge } from "./status-badge";
@@ -36,13 +38,13 @@ export async function DocumentList({ filters }: { filters: DocumentFilters }) {
 
   if (data.length === 0) {
     const filtered = filters.modelo || filters.status || filters.q;
+    if (filtered) {
+      return <p className="text-muted">Nenhum documento com esses filtros. {/* <a>: recarrega para os campos não controlados também limparem. */}<a className="text-primary underline" href={await wsHref("/documentos")}>Limpar filtros</a></p>;
+    }
     return (
-      <div className="card p-8 text-center">
-        <p className="mb-4 text-muted">
-          {filtered ? "Nenhum documento com esses filtros." : "Nenhum documento ainda. Comece por um modelo para manter o padrão da empresa."}
-        </p>
-        <Link className="btn-primary" href={`/documentos?novo=1${isUuid(filters.projeto) ? `&projeto=${filters.projeto}` : ""}`}>Novo documento</Link>
-      </div>
+      <EmptyState icon={FileText} action={<Link className="btn-primary" href={`/documentos?novo=1${isUuid(filters.projeto) ? `&projeto=${filters.projeto}` : ""}`}><Plus size={16} aria-hidden /> Novo documento</Link>}>
+        Nenhum documento ainda. Comece por um modelo para manter o padrão da empresa.
+      </EmptyState>
     );
   }
 

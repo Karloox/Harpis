@@ -1,26 +1,12 @@
-const COLORS = [
-  "bg-primary-soft text-primary",
-  "bg-success-soft text-success",
-  "bg-warning-soft text-warning",
-  "bg-danger-soft text-danger",
-  "bg-info-soft text-info",
-];
+import { Avatar as Picture } from "@/components/shell/avatar";
 
-export type Member = { id: string; name: string; avatarUrl: string | null };
+export type Member = { id: string; name: string; avatarUrl?: string | null };
 
+/** O mesmo avatar das outras telas, com o nome para quem não o vê ao lado. */
 export function Avatar({ member }: { member: Member }) {
-  const words = member.name.trim().split(/\s+/);
-  const initials = (words[0].slice(0, 1) + (words.length > 1 ? words.at(-1)!.slice(0, 1) : "")).toUpperCase();
-  const color = COLORS[[...member.name].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
   return (
-    <span
-      title={member.name}
-      role="img"
-      aria-label={member.name}
-      className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-cover bg-center text-[10px] font-semibold ${color}`}
-      style={member.avatarUrl ? { backgroundImage: `url(${JSON.stringify(member.avatarUrl)})` } : undefined}
-    >
-      {!member.avatarUrl && initials}
+    <span title={member.name} role="img" aria-label={member.name} className="inline-flex shrink-0">
+      <Picture name={member.name} url={member.avatarUrl} size={24} />
     </span>
   );
 }

@@ -17,12 +17,12 @@ export default async function Page() {
       {!owner && <p className="rounded-lg bg-info-soft p-3">Só o Dono do workspace pode alterar isto.</p>}
 
       <section className="card space-y-4 p-4">
-        <h2 className="text-xl font-semibold">Identidade</h2>
+        <h2 className="section-title">Identidade</h2>
         <IdentityForm name={workspace.name} color={workspace.brand_color} logo={workspace.logo_url} owner={owner} />
       </section>
 
       <section className="card space-y-4 p-4">
-        <h2 className="text-xl font-semibold">Preferências</h2>
+        <h2 className="section-title">Preferências</h2>
         <ActionForm action={savePreferences} className="space-y-3">
           <div>
             <label className="label" htmlFor="fuso">Fuso horário</label>
@@ -37,7 +37,7 @@ export default async function Page() {
 
       {owner && (
         <section className="card space-y-3 !border-danger p-4">
-          <h2 className="text-xl font-semibold text-danger">Zona de perigo</h2>
+          <h2 className="section-title text-danger">Zona de perigo</h2>
           <p>Excluir o workspace apaga de vez projetos, reuniões, tarefas e documentos. Não dá para desfazer.</p>
           <ActionForm action={deleteWorkspace} className="space-y-3">
             <div>

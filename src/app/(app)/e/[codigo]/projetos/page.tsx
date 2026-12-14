@@ -2,6 +2,7 @@ import { LayoutGrid, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "@/components/ws-link";
 import { Avatar } from "@/components/tasks/avatar";
+import { EmptyState } from "@/components/empty-state";
 import { NewProject, ProjectMenu } from "@/components/tasks/project-controls";
 import { getContext, getMembers } from "@/lib/context";
 import { dueState, relativeDay, today } from "@/lib/dates";
@@ -47,8 +48,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <header className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="page-title mr-auto">Projetos</h1>
+      <header className="page-header mb-6">
+        <h1 className="page-title">Projetos</h1>
         <nav aria-label="Filtro de projetos" className="flex gap-1">
           {Object.entries(FILTERS).map(([key, label]) => (
             <Link
@@ -66,13 +67,9 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       </header>
 
       {projects.length === 0 && (
-        <div className="card flex flex-col items-center gap-3 p-8 text-center">
-          <LayoutGrid className="text-subtle" aria-hidden />
-          <p>Crie seu primeiro projeto para começar</p>
-          <NewProject />
-        </div>
+        <EmptyState icon={LayoutGrid} action={<NewProject />}>Crie seu primeiro projeto para começar</EmptyState>
       )}
-      {projects.length > 0 && visible.length === 0 && <p className="text-muted">Nenhum projeto neste filtro.</p>}
+      {projects.length > 0 && visible.length === 0 && <p className="text-muted">Nenhum projeto neste filtro. <Link className="text-primary underline" href="/projetos?filtro=todos">Ver todos</Link></p>}
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((p) => {

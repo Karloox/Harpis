@@ -1,3 +1,5 @@
+import { FileText, Plus } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import type { Metadata } from "next";
 import Link from "@/components/ws-link";
 import { ActionForm } from "@/components/shell/action-form";
@@ -21,7 +23,7 @@ export default async function Page() {
       {!owner && <p className="rounded-lg bg-info-soft p-3">Só o Dono do workspace pode alterar isto.</p>}
       <p className="text-muted">Alterar um modelo não muda os documentos já criados com ele.</p>
 
-      {data.length === 0 ? <p className="text-subtle">Nenhum modelo ainda.</p> : (
+      {data.length === 0 ? <EmptyState icon={FileText}>Nenhum modelo ainda.</EmptyState> : (
         <ul className="card divide-y divide-border">
           {data.map((t) => {
             const sections = countSections(t.content);
@@ -50,7 +52,7 @@ export default async function Page() {
 
       {owner && (
         <section className="card p-4">
-          <h2 className="mb-3 text-xl font-semibold">Novo modelo</h2>
+          <h2 className="section-title mb-3">Novo modelo</h2>
           <ActionForm action={createTemplate} className="space-y-3">
             <div>
               <label className="label" htmlFor="nome">Nome</label>
@@ -63,7 +65,7 @@ export default async function Page() {
                 {data.map((t) => <option key={t.id} value={t.id}>Cópia de {t.name}</option>)}
               </select>
             </div>
-            <button className="btn-primary">+ Novo modelo</button>
+            <button className="btn-primary"><Plus size={16} aria-hidden /> Novo modelo</button>
           </ActionForm>
         </section>
       )}

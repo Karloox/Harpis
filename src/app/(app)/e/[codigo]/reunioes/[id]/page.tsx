@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { wallClock, type AgendaItem, type Decision, type Status, type Step } from "@/components/meetings/lib";
@@ -6,6 +7,8 @@ import { getContext, getMembers } from "@/lib/context";
 import { today } from "@/lib/dates";
 
 /** T-15. */
+export const metadata: Metadata = { title: "Ata" };
+
 export default async function MeetingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();

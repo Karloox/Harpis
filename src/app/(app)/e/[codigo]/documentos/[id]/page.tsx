@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { DocumentEditor } from "@/components/documents/document-editor";
 import { asDoc } from "@/components/documents/format";
 import { getContext, getMembers } from "@/lib/context";
+
+export const metadata: Metadata = { title: "Documento" };
 
 export default async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

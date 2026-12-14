@@ -19,7 +19,7 @@ export default async function Page() {
       </section>
 
       <section className="card p-4">
-        <h2 className="mb-3 text-xl font-semibold">E-mail</h2>
+        <h2 className="section-title mb-3">E-mail</h2>
         <ActionForm action={changeEmail} className="space-y-3">
           <div>
             <label className="label" htmlFor="email">E-mail</label>
@@ -30,7 +30,7 @@ export default async function Page() {
       </section>
 
       <section className="card p-4">
-        <h2 className="mb-3 text-xl font-semibold">Senha</h2>
+        <h2 className="section-title mb-3">Senha</h2>
         <ActionForm action={changePassword} className="space-y-3">
           <div>
             <label className="label" htmlFor="atual">Senha atual</label>
@@ -49,7 +49,7 @@ export default async function Page() {
       </section>
 
       <section className="card p-4">
-        <h2 className="mb-3 text-xl font-semibold">Sessão</h2>
+        <h2 className="section-title mb-3">Sessão</h2>
         <ActionForm action={signOut} className="flex flex-wrap gap-2">
           <button name="scope" value="local" className="btn-secondary">Sair</button>
           <button name="scope" value="global" className="btn-ghost text-danger">Sair de todos os dispositivos</button>

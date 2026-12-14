@@ -27,10 +27,10 @@ export default async function Page() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <header className="page-header">
         <h1 className="page-title">Membros ({members.length})</h1>
         {owner && <InviteButton />}
-      </div>
+      </header>
       {!owner && <p className="rounded-lg bg-info-soft p-3">Só o Dono do workspace pode alterar isto.</p>}
 
       <ul className="card divide-y divide-border">
@@ -65,7 +65,7 @@ export default async function Page() {
 
       {owner && invites.data!.length > 0 && (
         <section>
-          <h2 className="mb-2 text-xl font-semibold">Convites pendentes ({invites.data!.length})</h2>
+          <h2 className="section-title mb-2">Convites pendentes ({invites.data!.length})</h2>
           <p className="mb-2 text-muted">O Harpis ainda não envia e-mails. Cada link aparece só quando é criado: perdeu, gere um novo.</p>
           <ul className="card divide-y divide-border">
             {invites.data!.map((i) => {

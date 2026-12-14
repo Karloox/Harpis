@@ -1,12 +1,16 @@
+import type { Metadata } from "next";
 import { CalendarClock, TriangleAlert } from "lucide-react";
 import Form from "next/form";
 import { LiveFilter } from "@/components/live-filter";
 import Link from "@/components/ws-link";
+import { EmptyState } from "@/components/empty-state";
 import { Avatars, STATUS_LABELS, StatusBadge } from "@/components/meetings/bits";
 import { upcomingGroup, wallClock, zonedToUtc, type Status } from "@/components/meetings/lib";
 import { NewMeeting } from "@/components/meetings/new-meeting";
 import { getContext, getMembers, wsHref } from "@/lib/context";
 import { today } from "@/lib/dates";
+
+export const metadata: Metadata = { title: "Reuniões" };
 
 const PAGE_SIZE = 20;
 const HALF_HOUR = 30 * 60_000;
@@ -98,42 +102,36 @@ export default async function MeetingsPage({ searchParams }: {
   const formAction = await wsHref("/reunioes");
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <header className="page-header">
         <h1 className="page-title">Reuniões</h1>
-        <div className="flex flex-wrap items-end gap-2">
-        <Form action={formAction} className="flex flex-wrap items-end gap-2">
-          <label>
-            <span className="label">Projeto</span>
-            <select name="projeto" className="input" defaultValue={projectId} key={projectId}>
-              <option value="">Todos</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="label">Status</span>
-            <select name="status" className="input" defaultValue={status} key={status}>
-              <option value="">Todos</option>
-              {STATUS_LABELS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </label>
-          <LiveFilter />
-        </Form>
         {!empty && newMeeting}
-        </div>
-      </div>
+      </header>
+      <Form action={formAction} className="flex flex-wrap items-end gap-2">
+        <label>
+          <span className="label">Projeto</span>
+          <select name="projeto" className="input" defaultValue={projectId} key={projectId}>
+            <option value="">Todos</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span className="label">Status</span>
+          <select name="status" className="input" defaultValue={status} key={status}>
+            <option value="">Todos</option>
+            {STATUS_LABELS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </label>
+        <LiveFilter />
+      </Form>
 
       {empty ? (
-        <div className="card flex flex-col items-center gap-3 p-8 text-center">
-          <CalendarClock className="text-subtle" aria-hidden />
-          <p>Nenhuma reunião ainda. A primeira ata é onde o Harpis começa a fazer sentido.</p>
-          {newMeeting}
-        </div>
+        <EmptyState icon={CalendarClock} action={newMeeting}>Nenhuma reunião ainda. A primeira ata é onde o Harpis começa a fazer sentido.</EmptyState>
       ) : !groups.length ? (
         <p className="text-muted">Nenhuma reunião com esses filtros. <Link className="text-primary underline" href="/reunioes">Limpar filtros</Link></p>
       ) : (
         groups.map((group) => (
           <section key={group.title}>
-            <h2 className="mb-2 text-xs font-semibold uppercase text-muted">{group.title}</h2>
+            <h2 className="section-title mb-2">{group.title}</h2>
             <ul className="card divide-y divide-border">
               {group.rows.map((m) => {
                 const open = m.status === "done" ? m.next_steps.filter((s) => !s.task_id).length : 0;

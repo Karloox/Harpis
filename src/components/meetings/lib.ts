@@ -12,7 +12,7 @@ export type Step = {
   position: number;
   task_id: string | null;
 };
-export type Member = { id: string; name: string };
+export type Member = { id: string; name: string; avatarUrl?: string | null };
 
 /** One unsaved change. Each one is saved, retried and backed up on its own. */
 export type Op =
