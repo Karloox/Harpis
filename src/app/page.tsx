@@ -182,6 +182,13 @@ export default function Landing() {
               </div>
               <DocumentMock />
             </div>
+            <div className="rounded-3xl border border-primary/30 bg-primary-soft p-6 sm:p-8 lg:col-span-5">
+              <h3 className="text-2xl font-semibold">A ata para o seu cliente, por link</h3>
+              <p className="mt-2 max-w-2xl text-muted">
+                Terminou a reunião, gere um link e envie. O cliente lê pauta, decisões e próximos passos sem criar conta,
+                e você pode revogar o link quando quiser.
+              </p>
+            </div>
             <div className="rounded-3xl border border-border p-6 sm:p-8 lg:col-span-2">
               <h3 className="text-2xl font-semibold">Uma área por empresa</h3>
               <p className="mt-2 text-muted">Cada empresa tem seu endereço, e os dados de uma não aparecem para outra.</p>
@@ -215,7 +222,7 @@ export default function Landing() {
         <section className="on-night bg-night py-24 text-center text-night-text">
           <div className="mx-auto max-w-2xl px-4">
             <h2 className={`${h2} text-white`}>A próxima reunião pode terminar com tudo anotado</h2>
-            <p className="mt-4 mb-8 text-lg">Feito para equipes de 3 a 15 pessoas: times de produto, startups e projetos.</p>
+            <p className="mt-4 mb-8 text-lg">Feito para equipes de 3 a 15 pessoas: agências, consultorias e times de projeto.</p>
             <Link href="/criar-conta" className={cta}>
               Criar conta
             </Link>

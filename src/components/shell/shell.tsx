@@ -194,7 +194,7 @@ function Sidebar({ workspace, workspaces, user, projects, labels }: Props & { la
           <Settings size={20} strokeWidth={1.5} aria-hidden className="shrink-0" />
           <span className={labels}>Configurações</span>
         </Link>
-        <Link href="/configuracoes/perfil" className="mt-2 flex items-center gap-2 rounded-lg border-t border-white/10 px-2 pt-3 pb-2 text-white hover:bg-white/8" title={user.name}>
+        <Link href="/configuracoes/perfil" className="mt-2 flex md:hidden items-center gap-2 rounded-lg border-t border-white/10 px-2 pt-3 pb-2 text-white hover:bg-white/8" title={user.name}>
           <Avatar name={user.name} url={user.avatarUrl} size={24} />
           <span className={`min-w-0 flex-1 ${labels}`}><span className="block truncate">{user.name}</span></span>
         </Link>

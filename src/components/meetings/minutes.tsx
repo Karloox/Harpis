@@ -401,11 +401,6 @@ export function Minutes(props: {
   return (
     <>
       <div className="mx-auto max-w-3xl space-y-6 print:hidden">
-        <nav aria-label="Trilha" className="text-xs text-muted">
-          <Link href={`/projetos/${project.id}`} className="hover:underline">{project.name}</Link> ›{" "}
-          <Link href="/reunioes" className="hover:underline">Reuniões</Link> › {meeting.title}
-        </nav>
-
         {archived && <p className="rounded-lg bg-surface-alt p-3 text-muted">Projeto arquivado · somente leitura</p>}
 
         <header className="space-y-2">
@@ -423,6 +418,7 @@ export function Minutes(props: {
               />
             </h1>
             <StatusBadge status={meeting.status} />
+            {done && <ShareDialog meetingId={meetingId} canShare={props.canReopen} buttonRef={shareButton} />}
             {!archived && meeting.status === "scheduled" && (
               <button type="button" className="btn-primary" disabled={busy} onClick={() => act(async () => void (await setStatus("start")))}>Iniciar reunião</button>
             )}
@@ -436,6 +432,7 @@ export function Minutes(props: {
           {itemError("title")}
           {editingBy("title")}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+            <Link href={`/projetos/${project.id}`} className="font-medium text-primary hover:underline">{project.name}</Link>
             <span>{props.when}</span>
             <Avatars people={members.filter((m) => participants.includes(m.id))} />
             {!archived && (
@@ -492,12 +489,12 @@ export function Minutes(props: {
           <ul className="space-y-1">
             {decisions.map((d, i) => (
               <li key={d.id} className="group">
-                <div className="flex items-start gap-2">
+                <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
                   <Diamond size={14} aria-hidden className="mt-1 shrink-0 text-primary" />
                   <textarea
                     id={`decision-${d.id}`}
                     aria-label={`Decisão ${i + 1}`}
-                    className="field-sizing-content w-full min-w-0 resize-none rounded-md bg-transparent px-1"
+                    className="field-sizing-content min-w-0 basis-[calc(100%-22px)] resize-none rounded-md bg-transparent px-1 sm:basis-auto sm:flex-1"
                     rows={1}
                     maxLength={500}
                     placeholder="O que foi decidido? Enter salva"
@@ -514,7 +511,7 @@ export function Minutes(props: {
                     onFocus={() => store.focus(`decision:${d.id}`)}
                     onBlur={() => leave("decision", d.id, !d.text.trim())}
                   />
-                  <span className="shrink-0 whitespace-nowrap text-xs text-subtle" title={nameOf(d.created_by)}>
+                  <span className="ml-[22px] shrink-0 self-center whitespace-nowrap text-xs text-subtle sm:ml-0 sm:self-start" title={nameOf(d.created_by)}>
                     {initials(nameOf(d.created_by) ?? "?")} · {time(d.created_at)}
                   </span>
                   {!archived && (
@@ -543,8 +540,8 @@ export function Minutes(props: {
         <section id="block-3" aria-labelledby="steps-title" className={block}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="steps-title" className={blockTitle}>{step(3)} Próximos passos</h2>
-            {!archived && (
-              <button type="button" className="btn-secondary" disabled={busy || !ready.length} onClick={createAll}>
+            {!archived && ready.length > 0 && (
+              <button type="button" className="btn-secondary" disabled={busy} onClick={createAll}>
                 Criar todas ({ready.length})
               </button>
             )}
@@ -572,11 +569,14 @@ export function Minutes(props: {
                     }}
                   >
                     <div className="flex flex-wrap items-end gap-2">
-                      <label className="min-w-48 flex-1">
+                      <label className="basis-full">
                         <span className="label text-xs">O quê</span>
-                        <input
+                        <textarea
                           id={`step-${s.id}-text`}
-                          className="input"
+                          className="input field-sizing-content resize-none"
+                          rows={1}
+                          // Uma linha só no conteúdo; Ctrl+Enter continua criando a tarefa.
+                          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
                           maxLength={140}
                           placeholder="O que precisa ser feito?"
                           value={s.text}
@@ -584,7 +584,7 @@ export function Minutes(props: {
                           onChange={(e) => editStep(s, { text: e.target.value })}
                         />
                       </label>
-                      <label className="w-40">
+                      <label className="min-w-40 flex-1">
                         <span className="label text-xs">Quem</span>
                         {/* ponytail: native select (type to jump); a search combobox if teams get big. */}
                         <select
@@ -660,7 +660,6 @@ export function Minutes(props: {
             <button type="button" className="btn-secondary" onClick={() => window.print()}>
               <FileDown size={16} aria-hidden /> Exportar ata em PDF
             </button>
-            {done && <ShareDialog meetingId={meetingId} canShare={props.canReopen} buttonRef={shareButton} />}
             {!archived && (
               <button type="button" className="btn-ghost text-danger" disabled={busy} onClick={trash}>Excluir reunião</button>
             )}
