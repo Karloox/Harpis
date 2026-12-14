@@ -14,7 +14,7 @@ const FILTERS = { ativos: "Ativos", arquivados: "Arquivados", todos: "Todos" };
 
 type Project = { id: string; name: string; description: string | null; archived_at: string | null; updated_at: string };
 type Row = { project_id: string; updated_at: string };
-type TaskRow = Row & { status: string; due_date: string | null; assignee_id: string | null };
+type TaskRow = Row & { id: string; title: string; status: string; due_date: string | null; assignee_id: string | null };
 type MeetingRow = Row & { starts_at: string; status: string };
 
 /** T-07 */
@@ -30,7 +30,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
     );
   const [projects, tasks, meetings, documents, members] = await Promise.all([
     live<Project>("projects", "id, name, description, archived_at, updated_at"),
-    live<TaskRow>("tasks", "project_id, status, due_date, assignee_id, updated_at"),
+    live<TaskRow>("tasks", "id, title, project_id, status, due_date, assignee_id, updated_at"),
     live<MeetingRow>("meetings", "project_id, starts_at, status, updated_at"),
     live<Row>("documents", "project_id, updated_at"),
     getMembers(workspace.id),
@@ -45,6 +45,14 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const visible = projects
     .filter((p) => filter === "todos" || !!p.archived_at === (filter === "arquivados"))
     .sort((a, b) => activity.get(b.id)! - activity.get(a.id)!);
+
+  // Revisão do Dono: o que passou do prazo nos projetos ativos, o mais antigo primeiro.
+  const active = new Map(projects.filter((p) => !p.archived_at).map((p) => [p.id, p.name]));
+  const overdue = role === "owner" && filter === "ativos"
+    ? tasks
+        .filter((t) => active.has(t.project_id) && dueState(t.due_date, t.status, day) === "overdue")
+        .sort((a, b) => a.due_date!.localeCompare(b.due_date!))
+    : [];
 
   return (
     <>
@@ -70,6 +78,24 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         <EmptyState icon={LayoutGrid} action={<NewProject />}>Crie seu primeiro projeto para começar</EmptyState>
       )}
       {projects.length > 0 && visible.length === 0 && <p className="text-muted">Nenhum projeto neste filtro. <Link className="text-primary underline" href="/projetos?filtro=todos">Ver todos</Link></p>}
+
+      {overdue.length > 0 && (
+        <details open className="card mb-4 p-4">
+          <summary className="cursor-pointer font-semibold">
+            Atrasadas da equipe <span className="font-normal text-subtle">({overdue.length})</span>
+          </summary>
+          <ul className="mt-2 divide-y divide-border">
+            {overdue.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <Link href={`/projetos/${t.project_id}/quadro?tarefa=${t.id}`} className="min-w-40 flex-1 hover:underline">{t.title}</Link>
+                <span className="text-xs text-subtle">{active.get(t.project_id)}</span>
+                <span className="text-xs text-subtle">{members.find((m) => m.id === t.assignee_id)?.name ?? "sem responsável"}</span>
+                <span className="badge bg-danger-soft text-danger">{relativeDay(t.due_date!, day)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((p) => {
