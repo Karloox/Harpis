@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { wallClock, type AgendaItem, type Decision, type Status, type Step } from "@/components/meetings/lib";
 import { Minutes } from "@/components/meetings/minutes";
+import { Previous, type PreviousMeeting } from "@/components/meetings/previous";
 import { getContext, getMembers } from "@/lib/context";
 import { today } from "@/lib/dates";
 
@@ -43,6 +44,20 @@ export default async function MeetingPage({ params, searchParams }: {
   const clock = (d: Date) => wallClock(d, tz).slice(11);
   const status = m.status as Status;
 
+  // Se a consulta falhar, a ata abre sem o bloco.
+  const before = await supabase
+    .from("meetings")
+    .select("id, title, starts_at, next_steps!inner(id, text, assignee_id, position, tasks(id, status, assignee_id, deleted_at))")
+    .eq("workspace_id", workspace.id)
+    .eq("project_id", project.id)
+    .lt("starts_at", m.starts_at)
+    .is("deleted_at", null)
+    .order("starts_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (before.error) console.error("previous meeting:", before.error.message);
+  const previous = before.data as unknown as (PreviousMeeting & { starts_at: string }) | null;
+
   // Vindo de "Criar todas" no Meu dia, quando sobrou passo sem responsável ou prazo.
   const made = Math.max(Math.trunc(Number(query.criadas)) || 0, 0);
   const left = Math.max(Math.trunc(Number(query.restam)) || 0, 0);
@@ -57,6 +72,15 @@ export default async function MeetingPage({ params, searchParams }: {
     <Minutes
       key={id}
       meetingId={id}
+      previous={previous && (
+        <Previous
+          meeting={previous}
+          when={new Intl.DateTimeFormat("pt-BR", { timeZone: tz, day: "2-digit", month: "2-digit" }).format(new Date(previous.starts_at))}
+          projectId={project.id}
+          members={members}
+          open={status !== "done"}
+        />
+      )}
       userId={userId}
       workspace={workspace}
       project={{ id: project.id, name: project.name }}

@@ -37,6 +37,8 @@ export function Minutes(props: {
   project: { id: string; name: string };
   archived: boolean;
   canReopen: boolean;
+  /** Bloco da reunião anterior, montado no servidor. */
+  previous?: React.ReactNode;
   startsLocal: string;
   duration: number;
   askToStart: boolean;
@@ -460,6 +462,8 @@ export function Minutes(props: {
         </header>
 
         {error && <p className="rounded-lg bg-danger-soft p-3 text-danger" role="alert">{error}</p>}
+
+        {props.previous}
 
         <section id="block-1" aria-labelledby="agenda-title" className={block}>
           <h2 id="agenda-title" className={blockTitle}>{step(1)} Pauta</h2>
