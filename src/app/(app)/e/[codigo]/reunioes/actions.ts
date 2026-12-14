@@ -110,6 +110,19 @@ export async function createMeeting(input: z.input<typeof newMeeting>): Promise<
   return { id: meeting.id };
 }
 
+export async function rescheduleMeeting(meetingId: string, start: string, duration: number): Promise<Result> {
+  const g = await guard(meetingId);
+  if (!g.ctx) return { error: g.error };
+  if (g.meeting.status !== "scheduled") return { error: "Só dá para remarcar uma reunião que ainda não começou." };
+  const parsed = newMeeting.pick({ start: true, duration: true }).safeParse({ start, duration });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { error } = await g.ctx.supabase.from("meetings")
+    .update({ starts_at: zonedToUtc(parsed.data.start.slice(0, 16), g.ctx.workspace.timezone), duration_min: parsed.data.duration })
+    .eq("id", meetingId);
+  revalidatePath("/e/[codigo]/reunioes", "page");
+  return { error: error?.message };
+}
+
 /** Autosave (T-15). Idempotent: the browser chooses item ids, so a retry never duplicates. */
 export async function saveMinutes(meetingId: string, input: Op): Promise<Result> {
   const g = await guard(meetingId);

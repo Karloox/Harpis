@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       .select("id, title, status, due_date, origin_type, origin_id, projects!inner(name)")
       .eq("workspace_id", workspace.id).eq("assignee_id", userId).is("deleted_at", null)
       .is("projects.deleted_at", null).is("projects.archived_at", null)
-      .neq("status", "done").lte("due_date", weekEnd).order("due_date").order("position"),
+      .neq("status", "done").or(`due_date.is.null,due_date.lte.${weekEnd}`).order("due_date").order("position"),
     supabase.from("next_steps")
       .select("meeting_id, meetings!inner(title, starts_at, projects!inner(id))")
       .eq("workspace_id", workspace.id).is("task_id", null)
@@ -71,8 +71,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     title: t.title,
     status: t.status,
     project: (t.projects as unknown as { name: string }).name,
-    dueLabel: relativeDay(t.due_date, day),
-    group: dueState(t.due_date, t.status, day) ?? "week",
+    dueLabel: t.due_date ? relativeDay(t.due_date, day) : "",
+    group: dueState(t.due_date, t.status, day) ?? (t.due_date ? "week" : "nodate"),
     origin: { type: t.origin_type, ...origins[t.id] },
   }));
 

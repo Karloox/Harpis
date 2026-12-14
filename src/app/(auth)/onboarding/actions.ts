@@ -36,7 +36,12 @@ function validTimeZone(timeZone: string) {
   }
 }
 
-export async function createOnboarding(input: z.input<typeof schema>): Promise<{ error: string; created?: boolean }> {
+export async function createOnboarding(input: z.input<typeof schema>): Promise<{
+  error?: string;
+  created?: boolean;
+  links?: { email: string; token: string }[];
+  home?: string;
+}> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (!configured()) return { error: "O serviço de contas ainda não está configurado." };
@@ -104,14 +109,16 @@ export async function createOnboarding(input: z.input<typeof schema>): Promise<{
     if (error) return failed(error.message);
   }
 
-  // No e-mail service: the invites are created and the owner generates each link in Configurações.
+  // No e-mail service: the links are shown once, here, for the owner to send.
   const own = String(auth.claims.email ?? "").toLowerCase();
   const emails = [...new Set(extra.emails.map((e) => e.toLowerCase()))].filter((e) => e !== own);
   if (emails.length) {
+    const links = emails.map((email) => ({ email, token: newInviteToken() }));
     const { error } = await supabase
       .from("invites")
-      .insert(emails.map((email) => ({ workspace_id: workspaceId, email, invited_by: userId, token_hash: inviteHash(newInviteToken()) })));
+      .insert(links.map(({ email, token }) => ({ workspace_id: workspaceId, email, invited_by: userId, token_hash: inviteHash(token) })));
     if (error) return failed(error.message);
+    return { links, home: `${home}?tour=1` };
   }
 
   redirect(`${home}?tour=1`);

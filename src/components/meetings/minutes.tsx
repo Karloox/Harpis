@@ -15,6 +15,7 @@ import {
   type AgendaItem, type Decision, type Member, type Op, type Status, type Step,
 } from "./lib";
 import { PrintView } from "./print-view";
+import { Reschedule } from "./reschedule";
 import { ShareDialog } from "./share-dialog";
 
 type Meeting = { title: string; status: Status; agenda: AgendaItem[] };
@@ -36,6 +37,8 @@ export function Minutes(props: {
   project: { id: string; name: string };
   archived: boolean;
   canReopen: boolean;
+  startsLocal: string;
+  duration: number;
   askToStart: boolean;
   today: string;
   when: string;
@@ -434,6 +437,9 @@ export function Minutes(props: {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
             <Link href={`/projetos/${project.id}`} className="font-medium text-primary hover:underline">{project.name}</Link>
             <span>{props.when}</span>
+            {!archived && meeting.status === "scheduled" && (
+              <Reschedule meetingId={meetingId} start={props.startsLocal} duration={props.duration} />
+            )}
             <Avatars people={members.filter((m) => participants.includes(m.id))} />
             {!archived && (
               <details data-menu className="relative">

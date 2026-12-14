@@ -65,6 +65,8 @@ export default async function MeetingPage({ params, searchParams }: {
       askToStart={status === "scheduled" && !project.archived_at && wallClock(start, tz).slice(0, 10) === day}
       today={day}
       when={`${date} · ${clock(start)}–${clock(new Date(start.getTime() + m.duration_min * 60_000))}`}
+      startsLocal={wallClock(start, tz).slice(0, 16)}
+      duration={m.duration_min}
       author={members.find((x) => x.id === m.created_by)?.name ?? "Ex-membro"}
       members={members}
       meeting={{ title: m.title, status, agenda: m.agenda as AgendaItem[] }}

@@ -31,7 +31,7 @@ export function ActionForm({ action, confirm, className, children }: {
 }
 
 /** An invite link exists only in the answer that created it: the database keeps its hash. */
-function InviteLink({ email, token }: { email: string; token: string }) {
+export function InviteLink({ email, token }: { email: string; token: string }) {
   const [copied, setCopied] = useState(false);
   const url = `${location.origin}/convite/${token}`;
   return (

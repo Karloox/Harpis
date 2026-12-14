@@ -15,7 +15,7 @@ export type DayTask = {
   status: "todo" | "doing";
   project: string;
   dueLabel: string;
-  group: "overdue" | "today" | "week";
+  group: "overdue" | "today" | "week" | "nodate";
   origin: { type: "meeting" | "decision" | "document" | "manual"; label: string; href?: string };
 };
 
@@ -92,7 +92,7 @@ export function Day({ workspaceId, tasks, meetings, empty }: {
                 {t.project} ·{" "}
                 {t.group === "overdue"
                   ? <span className="text-danger"><TriangleAlert size={12} aria-hidden className="inline" /> venceu {t.dueLabel}</span>
-                  : `vence ${t.dueLabel}`}
+                  : t.dueLabel ? `vence ${t.dueLabel}` : "sem prazo"}
               </div>
             </div>
           </li>
@@ -104,6 +104,7 @@ export function Day({ workspaceId, tasks, meetings, empty }: {
   const overdue = tasks.filter((t) => t.group === "overdue");
   const todays = tasks.filter((t) => t.group === "today");
   const week = tasks.filter((t) => t.group === "week");
+  const undated = tasks.filter((t) => t.group === "nodate");
 
   return (
     <>
@@ -132,6 +133,12 @@ export function Day({ workspaceId, tasks, meetings, empty }: {
               </>
             )}
             {!overdue.length && !todays.length && <p className="empty-note">Nenhuma tarefa para hoje. Bom momento para adiantar a semana.</p>}
+            {undated.length > 0 && (
+              <>
+                <h3 className="font-semibold">Sem prazo ({undated.length})</h3>
+                {list(undated)}
+              </>
+            )}
             {week.length > 0 && (
               <details className="group">
                 <summary className="flex cursor-pointer items-center gap-1 font-semibold">

@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { InviteLink } from "@/components/shell/action-form";
 import { inviteToken } from "@/lib/links";
 import { createOnboarding } from "./actions";
 
@@ -74,7 +75,7 @@ function Wizard({ onBack }: { onBack: () => void }) {
   const [sample, setSample] = useState(true);
   const [email, setEmail] = useState("");
   const [emails, setEmails] = useState<string[]>([]);
-  const [result, setResult] = useState<{ error: string; created?: boolean }>();
+  const [result, setResult] = useState<Awaited<ReturnType<typeof createOnboarding>>>();
   const [pending, start] = useTransition();
 
   /** Adds the typed address to the list; returns null when it is invalid. */
@@ -96,6 +97,19 @@ function Wizard({ onBack }: { onBack: () => void }) {
     setResult(undefined);
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     start(async () => setResult(await createOnboarding({ workspace, role, timezone, extra })));
+  }
+
+  if (result?.links) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-semibold">Envie os convites</h1>
+        <p className="text-muted">
+          O Harpis não envia e-mail. Copie cada link e mande para a pessoa: eles só aparecem agora.
+        </p>
+        {result.links.map((link) => <InviteLink key={link.token} {...link} />)}
+        <Link href={result.home!} className="btn-primary w-full">Continuar</Link>
+      </div>
+    );
   }
 
   return (
@@ -206,7 +220,7 @@ function Wizard({ onBack }: { onBack: () => void }) {
               ))}
             </ul>
             <p className="text-xs text-muted">
-              O Harpis ainda não envia e-mails: gere o link de cada convite em Configurações, na aba Membros.
+              O Harpis ainda não envia e-mails: no próximo passo você copia o link de cada convite.
             </p>
           </div>
           <div className="flex flex-wrap justify-between gap-2">
@@ -225,7 +239,7 @@ function Wizard({ onBack }: { onBack: () => void }) {
         </>
       )}
 
-      {result && (
+      {result?.error && (
         <p className="error" role="alert">
           {result.error}{" "}
           {result.created && (
